@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Music Library{% endblock %}
+
+{% block content %}
+  <style>
+    .music-header h1 {
+      margin: 0 0 0.35rem;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .music-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .upload-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .upload-section h2 {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    .upload-form {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .upload-form input[type="text"],
+    .upload-form input[type="file"] {
+      padding: 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .upload-btn {
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      color: #0b0d12;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .upload-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(114, 137, 218, 0.3);
+    }
+
+    .tracks-list {
+      margin-top: 1.5rem;
+    }
+
+    .track-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1.1rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .track-item:hover {
+      border-color: rgba(114, 137, 218, 0.4);
+      background: rgba(47, 49, 54, 0.8);
+    }
+
+    .track-play-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      border: none;
+      color: #0b0d12;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .track-play-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 16px rgba(114, 137, 218, 0.4);
+    }
+
+    .track-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .track-title {
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 0.2rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-artist {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .track-delete {
+      padding: 0.4rem 0.7rem;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+    }
+
+    .track-delete:hover {
+      background: rgba(239, 51, 51, 0.1);
+      border-color: #ef3333;
+      color: #ff7f7f;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+  </style>
+
+  <div class="music-header">
+    <h1>Music Library</h1>
+    <p>Upload and manage your music collection.</p>
+  </div>
+
+  <div class="upload-section">
+    <h2>Upload Track</h2>
+    <form class="upload-form" id="uploadForm" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="text" name="title" placeholder="Track Title" required>
+      <input type="text" name="artist" placeholder="Artist" value="Unknown Artist">
+      <input type="file" name="audio_file" accept="audio/*" required>
+      <button type="submit" class="upload-btn">Upload</button>
+    </form>
+  </div>
+
+  <div class="tracks-list">
+    {% if tracks %}
+      {% for track in tracks %}
+        <div class="track-item" data-track-id="{{ track.id }}">
+          <button class="track-play-btn" onclick="playTrack({{ track.id }}, '{{ track.title|escapejs }}', '{{ track.artist|escapejs }}')">▶</button>
+          <div class="track-info">
+            <div class="track-title">{{ track.title }}</div>
+            <div class="track-artist">{{ track.artist }}</div>
+          </div>
+          <button class="track-delete" onclick="deleteTrack({{ track.id }})">Delete</button>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <p>No tracks yet. Upload your first track above!</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    const uploadForm = document.getElementById('uploadForm');
+    
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(uploadForm);
+      
+      try {
+        const response = await fetch('/accounts/music/upload/', {
+          method: 'POST',
+          body: formData,
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          location.reload();
+        } else {
+          alert('Upload failed: ' + data.error);
+        }
+      } catch (error) {
+        alert('Upload failed: ' + error);
+      }
+    });
+    
+    async function deleteTrack(trackId) {
+      if (!confirm('Delete this track?')) return;
+      
+      try {
+        const response = await fetch(`/accounts/music/delete/${trackId}/`, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+          },
+        });
+        
+        if (response.ok) {
+          location.reload();
+        }
+      } catch (error) {
+        alert('Delete failed: ' + error);
+      }
+    }
+    
+    function playTrack(id, title, artist) {
+      // Trigger global player
+      if (window.musicPlayer) {
+        window.musicPlayer.loadAndPlay(id, title, artist);
+      }
+    }
+  </script>
+{% endblock %}

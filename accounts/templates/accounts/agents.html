@@ -1,0 +1,895 @@
+{% extends "base.html" %}
+{% block title %}Agents{% endblock %}
+{% load agent_filters %}
+
+{% block content %}
+  <style>
+    .agents-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .agents-header h1 {
+      margin: 0;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .add-agent-btn {
+      padding: 10px 20px;
+      background: #43b581;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .add-agent-btn:hover {
+      background: #3ca374;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.7);
+    }
+
+    .modal-content {
+      background-color: var(--panel);
+      margin: 3% auto;
+      padding: 30px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 800px;
+      max-height: 85vh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .close {
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #aaa;
+      line-height: 1;
+    }
+
+    .close:hover {
+      color: #fff;
+    }
+
+    .agents-form {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+
+    .agents-form .full {
+      grid-column: 1 / -1;
+    }
+
+    .agents-form label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 0.9rem;
+    }
+
+    .agents-form input,
+    .agents-form select,
+    .agents-form textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .agents-form textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .agents-form input[type="checkbox"] {
+      width: auto;
+      margin-right: 0.5rem;
+      cursor: pointer;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+    }
+
+    .checkbox-item label {
+      margin: 0;
+      font-weight: normal;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-submit {
+      padding: 10px 20px;
+      background: #7289da;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-submit:hover {
+      background: #5f73bc;
+    }
+
+    .agents-table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+
+    table.agents-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1100px;
+    }
+
+    table.agents-table thead th {
+      text-align: left;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.agents-table tbody td {
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid rgba(32, 34, 37, 0.6);
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    table.agents-table tbody tr:hover {
+      background: rgba(114, 137, 218, 0.08);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .badge.active {
+      background: rgba(67, 181, 129, 0.15);
+      color: #43b581;
+    }
+
+    .badge.inactive {
+      background: rgba(239, 51, 51, 0.15);
+      color: #ef3333;
+    }
+
+    .badge.unknown {
+      background: rgba(114, 137, 218, 0.15);
+      color: #7289da;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.5rem;
+      margin: 0.1rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(114, 137, 218, 0.2);
+      color: #7289da;
+      border: 1px solid rgba(114, 137, 218, 0.3);
+    }
+
+    .tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.2rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .btn-edit, .btn-view {
+      background: rgba(114, 137, 218, 0.15);
+      color: #7289da;
+      border: 1px solid rgba(114, 137, 218, 0.4);
+      padding: 0.35rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-edit:hover {
+      background: rgba(114, 137, 218, 0.25);
+    }
+
+    .btn-view {
+      background: rgba(67, 181, 129, 0.15);
+      color: #43b581;
+      border: 1px solid rgba(67, 181, 129, 0.4);
+    }
+
+    .btn-view:hover {
+      background: rgba(67, 181, 129, 0.25);
+    }
+
+    .btn-danger {
+      background: rgba(239, 51, 51, 0.15);
+      color: #ff7f7f;
+      border: 1px solid rgba(239, 51, 51, 0.4);
+      padding: 0.35rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .view-modal .modal-content {
+      max-width: 600px;
+    }
+
+    .view-detail {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .view-detail:last-child {
+      border-bottom: none;
+    }
+
+    .view-label {
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .view-value {
+      color: var(--text);
+    }
+
+    .delete-modal .modal-content {
+      max-width: 400px;
+    }
+
+    .delete-modal-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 1.5rem;
+    }
+
+    .btn-confirm-delete {
+      padding: 10px 20px;
+      background: #ef3333;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-confirm-delete:hover {
+      background: #d62828;
+    }
+
+    .btn-cancel-delete {
+      padding: 10px 20px;
+      background: rgba(114, 137, 218, 0.15);
+      color: #7289da;
+      border: 1px solid rgba(114, 137, 218, 0.4);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-cancel-delete:hover {
+      background: rgba(114, 137, 218, 0.25);
+    }
+
+    @media (max-width: 768px) {
+      .agents-form {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pager {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .pager-btn {
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #0b0d12;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .pager-btn:hover:not([style*="opacity: 0.4"]) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(114, 137, 218, 0.3);
+    }
+
+    .pager-info {
+      font-size: 0.75rem;
+      color: var(--muted);
+      min-width: 100px;
+      text-align: center;
+    }
+  </style>
+
+  <div class="agents-header">
+    <div>
+      <h1>Agents</h1>
+      <p style="margin: 0; color: var(--muted); font-size: 0.85rem;">Manage and track intelligence agents.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      {% if last_page > 1 %}
+        <div class="pager">
+          {% if has_prev %}
+            <a class="pager-btn" href="?page={{ prev_page }}">Prev</a>
+          {% else %}
+            <span class="pager-btn" style="opacity: 0.4; pointer-events: none;">Prev</span>
+          {% endif %}
+          <span class="pager-info">Page {{ current_page }} / {{ last_page }}</span>
+          {% if has_next %}
+            <a class="pager-btn" href="?page={{ next_page }}">Next</a>
+          {% else %}
+            <span class="pager-btn" style="opacity: 0.4; pointer-events: none;">Next</span>
+          {% endif %}
+        </div>
+      {% endif %}
+      <button class="add-agent-btn" data-action="add-agent">+ Add Agent</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="agentModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add New Agent</h2>
+        <span class="close" data-action="close-add">&times;</span>
+      </div>
+      <form method="post" class="agents-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div style="color: #ff7f7f; margin-bottom: 1rem;">
+            {% for error in form.non_field_errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div>
+          <label>Name</label>
+          {{ form.name }}
+          {% if form.name.errors %}
+            <span style="color: #ff7f7f; font-size: 0.85rem;">{{ form.name.errors.0 }}</span>
+          {% endif %}
+        </div>
+        <div>
+          <label>Handler User</label>
+          {{ form.handler_user }}
+        </div>
+        <div>
+          <label>Assigned Agent Group</label>
+          {{ form.assigned_agent_group }}
+        </div>
+        <div>
+          <label>Agent Timezones</label>
+          <div class="checkbox-group">
+            {% for checkbox in form.agent_timezones %}
+              <div class="checkbox-item">
+                {{ checkbox.tag }}
+                <label for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+              </div>
+            {% endfor %}
+          </div>
+          {{ form.agent_timezones.errors }}
+        </div>
+        <div>
+          <label>Discord Name</label>
+          {{ form.discord_name }}
+        </div>
+        <div>
+          <label>Relay Identifier</label>
+          {{ form.relay_identifier }}
+          {% if form.relay_identifier.errors %}
+            <span style="color: #ff7f7f; font-size: 0.85rem;">{{ form.relay_identifier.errors.0 }}</span>
+          {% endif %}
+        </div>
+        <div class="full">
+          <label>Notes</label>
+          {{ form.notes }}
+        </div>
+        <div>
+          <label>Relay Status</label>
+          {{ form.relay_status }}
+        </div>
+        <div>
+          <label>Status</label>
+          {{ form.status }}
+        </div>
+
+        <div class="full">
+          <button type="submit" class="btn-submit">Add Agent</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="agents-table-wrapper">
+    <table class="agents-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Handler</th>
+          <th>Assigned Agent Group</th>
+          <th>Agent Timezones</th>
+          <th>Relay Identifier</th>
+          <th>Discord Name</th>
+          <th>Last Updated</th>
+          <th>Created At</th>
+          <th>Relay Status</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for agent in agents %}
+          <tr>
+            <td>{{ agent.name }}</td>
+            <td>{{ agent.handler_user.username|default:"-" }}</td>
+            <td>
+              {% if agent.assigned_agent_group %}
+                <div class="tags-container">
+                  {% for tag in agent.assigned_agent_group|split:',' %}
+                    <span class="tag">{{ tag|trim }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </td>
+            <td>
+              {% if agent.agent_timezones %}
+                <div class="tags-container">
+                  {% for tz in agent.agent_timezones|split:',' %}
+                    <span class="tag">{{ tz|trim }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </td>
+            <td>{{ agent.relay_identifier }}</td>
+            <td>{{ agent.discord_name }}</td>
+            <td data-notes="{{ agent.notes }}" style="display: none;">{{ agent.notes }}</td>
+            <td>{{ agent.last_updated|date:"Y-m-d H:i" }}</td>
+            <td>{{ agent.created_at|date:"Y-m-d H:i" }}</td>
+            <td><span class="badge {{ agent.relay_status }}">{{ agent.relay_status }}</span></td>
+            <td><span class="badge {{ agent.status }}">{{ agent.status }}</span></td>
+            <td>
+              <div class="actions" data-agent-id="{{ agent.id }}" data-agent-name="{{ agent.name|escapejs }}" data-handler-user="{{ agent.handler_user.id|default:'null' }}" data-assigned-group="{{ agent.assigned_agent_group|escapejs }}" data-timezones="{{ agent.agent_timezones|escapejs }}" data-discord="{{ agent.discord_name|escapejs }}" data-relay-id="{{ agent.relay_identifier|escapejs }}" data-notes="{{ agent.notes|escapejs }}" data-relay-status="{{ agent.relay_status }}" data-status="{{ agent.status }}">
+                <button class="btn-edit" data-action="edit">Edit</button>
+                <button class="btn-view" data-action="view">View</button>
+                <button class="btn-danger" data-action="delete">Delete</button>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="11" style="text-align:center; padding: 1rem; color: var(--muted);">No agents yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Agent</h2>
+        <span class="close" data-action="close-edit">&times;</span>
+      </div>
+      <form method="post" action="" id="editForm" class="agents-form">
+        {% csrf_token %}
+        <div>
+          <label>Name</label>
+          <input type="text" name="name" id="edit_name" required>
+        </div>
+        <div>
+          <label>Handler User</label>
+          <select name="handler_user" id="edit_handler_user">
+            <option value="">---------</option>
+            {% for user in all_users %}
+              <option value="{{ user.id }}">{{ user.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Assigned Agent Group</label>
+          <input type="text" name="assigned_agent_group" id="edit_assigned_agent_group" placeholder="e.g. PH,INIT">
+        </div>
+        <div>
+          <label>Agent Timezones</label>
+          <div class="checkbox-group">
+            <div class="checkbox-item">
+              <input type="checkbox" name="agent_timezones" id="edit_tz_ustz" value="USTZ">
+              <label for="edit_tz_ustz">US Timezone</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" name="agent_timezones" id="edit_tz_eutz" value="EUTZ">
+              <label for="edit_tz_eutz">EU Timezone</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" name="agent_timezones" id="edit_tz_cntz" value="CNTZ">
+              <label for="edit_tz_cntz">CN Timezone</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" name="agent_timezones" id="edit_tz_rutz" value="RUTZ">
+              <label for="edit_tz_rutz">RU Timezone</label>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label>Discord Name</label>
+          <input type="text" name="discord_name" id="edit_discord_name">
+        </div>
+        <div>
+          <label>Relay Identifier</label>
+          <input type="text" name="relay_identifier" id="edit_relay_identifier">
+        </div>
+        <div class="full">
+          <label>Notes</label>
+          <textarea name="notes" id="edit_notes" rows="4" placeholder="Add notes about this agent..."></textarea>
+        </div>
+        <div>
+          <label>Relay Status</label>
+          <select name="relay_status" id="edit_relay_status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select name="status" id="edit_status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div class="full">
+          <button type="submit" class="btn-submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Modal -->
+  <div id="viewModal" class="modal view-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Agent Details</h2>
+        <span class="close" data-action="close-view">&times;</span>
+      </div>
+      <div id="viewContent">
+        <!-- Populated by JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal delete-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Delete Agent</h2>
+        <span class="close" data-action="close-delete">&times;</span>
+      </div>
+      <p>Are you sure you want to delete <strong id="deleteAgentName"></strong>? This action cannot be undone.</p>
+      <div class="delete-modal-actions">
+        <button class="btn-cancel-delete" data-action="cancel-delete">Cancel</button>
+        <form id="deleteForm" method="post" style="display: inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn-confirm-delete">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Modal Functions =====
+    function openModal() {
+      document.getElementById('agentModal').style.display = 'block';
+    }
+
+    function closeModal() {
+      document.getElementById('agentModal').style.display = 'none';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+    }
+
+    function closeViewModal() {
+      document.getElementById('viewModal').style.display = 'none';
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').style.display = 'none';
+    }
+
+    // ===== Edit Modal Functions =====
+    function openEditModalWithData(id, name, handlerUserId, assignedAgentGroup, agentTimezones, discordName, relayIdentifier, notes, relayStatus, status) {
+      document.getElementById('edit_name').value = name;
+      document.getElementById('edit_assigned_agent_group').value = assignedAgentGroup;
+      document.getElementById('edit_discord_name').value = discordName;
+      document.getElementById('edit_relay_identifier').value = relayIdentifier;
+      document.getElementById('edit_notes').value = notes;
+      document.getElementById('edit_relay_status').value = relayStatus;
+      document.getElementById('edit_status').value = status;
+      
+      const handlerUserSelect = document.getElementById('edit_handler_user');
+      if (handlerUserId && handlerUserId !== 'null') {
+        handlerUserSelect.value = handlerUserId;
+      }
+      
+      // Clear timezone checkboxes
+      document.getElementById('edit_tz_ustz').checked = false;
+      document.getElementById('edit_tz_eutz').checked = false;
+      document.getElementById('edit_tz_cntz').checked = false;
+      document.getElementById('edit_tz_rutz').checked = false;
+      
+      if (agentTimezones) {
+        const timezones = agentTimezones.split(',').map(tz => tz.trim());
+        timezones.forEach(tz => {
+          if (tz === 'USTZ') document.getElementById('edit_tz_ustz').checked = true;
+          if (tz === 'EUTZ') document.getElementById('edit_tz_eutz').checked = true;
+          if (tz === 'CNTZ') document.getElementById('edit_tz_cntz').checked = true;
+          if (tz === 'RUTZ') document.getElementById('edit_tz_rutz').checked = true;
+        });
+      }
+      
+      document.getElementById('editForm').action = '/accounts/agents/edit/' + id + '/';
+      document.getElementById('editModal').style.display = 'block';
+    }
+
+    // ===== View Modal Functions =====
+    function openViewModalWithData(row) {
+      const cells = row.querySelectorAll('td');
+      const viewContent = document.getElementById('viewContent');
+      viewContent.innerHTML = `
+        <div class="view-detail">
+          <div class="view-label">Name:</div>
+          <div class="view-value">${cells[0].textContent}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Handler:</div>
+          <div class="view-value">${cells[1].textContent}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Assigned Groups:</div>
+          <div class="view-value">${cells[2].innerHTML}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Timezones:</div>
+          <div class="view-value">${cells[3].textContent}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Relay ID:</div>
+          <div class="view-value">${cells[4].textContent}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Discord:</div>
+          <div class="view-value">${cells[5].textContent}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Notes:</div>
+          <div class="view-value" style="white-space: pre-wrap;">${cells[6].textContent || '-'}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Last Updated:</div>
+          <div class="view-value">${cells[7].textContent}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Created At:</div>
+          <div class="view-value">${cells[8].textContent}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Relay Status:</div>
+          <div class="view-value">${cells[9].innerHTML}</div>
+        </div>
+        <div class="view-detail">
+          <div class="view-label">Status:</div>
+          <div class="view-value">${cells[10].innerHTML}</div>
+        </div>
+      `;
+      
+      document.getElementById('viewModal').style.display = 'block';
+    }
+
+    // ===== Delete Modal Functions =====
+    function openDeleteModalWithData(agentId, agentName) {
+      document.getElementById('deleteAgentName').textContent = agentName;
+      document.getElementById('deleteForm').action = '/accounts/agents/delete/' + agentId + '/';
+      document.getElementById('deleteModal').style.display = 'block';
+    }
+
+    // ===== Event Delegation =====
+    // Handle all button actions with event delegation
+    document.addEventListener('click', function(event) {
+      const action = event.target.dataset.action;
+      
+      if (!action) return;
+      
+      // Modal close buttons
+      if (action === 'close-add') {
+        event.preventDefault();
+        closeModal();
+      } else if (action === 'close-edit') {
+        event.preventDefault();
+        closeEditModal();
+      } else if (action === 'close-view') {
+        event.preventDefault();
+        closeViewModal();
+      } else if (action === 'close-delete') {
+        event.preventDefault();
+        closeDeleteModal();
+      } else if (action === 'cancel-delete') {
+        event.preventDefault();
+        closeDeleteModal();
+      }
+      // Add agent button
+      else if (action === 'add-agent') {
+        event.preventDefault();
+        openModal();
+      }
+      // Table action buttons
+      else if (action === 'edit') {
+        event.preventDefault();
+        const actionsDiv = event.target.closest('.actions');
+        const id = actionsDiv.dataset.agentId;
+        const name = actionsDiv.dataset.agentName;
+        const handlerUserId = actionsDiv.dataset.handlerUser;
+        const assignedGroup = actionsDiv.dataset.assignedGroup;
+        const timezones = actionsDiv.dataset.timezones;
+        const discord = actionsDiv.dataset.discord;
+        const relayId = actionsDiv.dataset.relayId;
+        const notes = actionsDiv.dataset.notes;
+        const relayStatus = actionsDiv.dataset.relayStatus;
+        const status = actionsDiv.dataset.status;
+        
+        openEditModalWithData(id, name, handlerUserId, assignedGroup, timezones, discord, relayId, notes, relayStatus, status);
+      } else if (action === 'view') {
+        event.preventDefault();
+        const row = event.target.closest('tr');
+        openViewModalWithData(row);
+      } else if (action === 'delete') {
+        event.preventDefault();
+        const actionsDiv = event.target.closest('.actions');
+        const agentId = actionsDiv.dataset.agentId;
+        const agentName = actionsDiv.dataset.agentName;
+        openDeleteModalWithData(agentId, agentName);
+      }
+    });
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const agentModal = document.getElementById('agentModal');
+      const editModal = document.getElementById('editModal');
+      const viewModal = document.getElementById('viewModal');
+      const deleteModal = document.getElementById('deleteModal');
+      
+      if (event.target == agentModal) {
+        closeModal();
+      } else if (event.target == editModal) {
+        closeEditModal();
+      } else if (event.target == viewModal) {
+        closeViewModal();
+      } else if (event.target == deleteModal) {
+        closeDeleteModal();
+      }
+    }
+
+    // Keyboard navigation for pagination
+    document.addEventListener('keydown', function(event) {
+      // Only navigate if no modal is open and user is not typing in an input
+      const isModalOpen = document.getElementById('agentModal').style.display === 'block' ||
+                          document.getElementById('editModal').style.display === 'block' ||
+                          document.getElementById('viewModal').style.display === 'block' ||
+                          document.getElementById('deleteModal').style.display === 'block';
+      
+      const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName);
+      
+      if (!isModalOpen && !isTyping) {
+        if (event.key === 'ArrowRight') {
+          const nextBtn = document.querySelector('.pager .pager-btn:last-of-type');
+          if (nextBtn && nextBtn.tagName === 'A') {
+            if (window.ajaxNavigate) {
+              window.ajaxNavigate(nextBtn.href);
+            } else {
+              window.location.href = nextBtn.href;
+            }
+          }
+        } else if (event.key === 'ArrowLeft') {
+          const prevBtn = document.querySelector('.pager .pager-btn:first-of-type');
+          if (prevBtn && prevBtn.tagName === 'A') {
+            if (window.ajaxNavigate) {
+              window.ajaxNavigate(prevBtn.href);
+            } else {
+              window.location.href = prevBtn.href;
+            }
+          }
+        }
+      }
+    });
+  </script>
+{% endblock %}

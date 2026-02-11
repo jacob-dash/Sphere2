@@ -1,0 +1,1047 @@
+{% extends "base.html" %}
+
+{% block title %}Discord Relays{% endblock %}
+
+{% block content %}
+<div class="relay-container">
+  <!-- Header with Controls -->
+  <div class="relay-header">
+    <div class="header-title">
+      <h1>Discord Relay Instances</h1>
+      <p>Manage your Discord message relay bots</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="{% url 'relay:repeater_manager' %}" class="btn-new" style="text-decoration: none; display: inline-block;">Webhook Repeater</a>
+      <button class="btn-new" onclick="openCreateModal()">+ New Relay</button>
+    </div>
+  </div>
+
+  <!-- Stats Overview -->
+  <div class="stats-cards">
+    <div class="stat-card">
+      <div class="stat-value">{{ status_counts.running }}</div>
+      <div class="stat-label">Running</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ status_counts.stopped }}</div>
+      <div class="stat-label">Stopped</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ status_counts.error }}</div>
+      <div class="stat-label">Errors</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ instances.count }}</div>
+      <div class="stat-label">Total</div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="search-filter-bar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search by name..." onkeyup="filterInstances()">
+    </div>
+    <div class="filter-buttons">
+      <button class="filter-btn active" data-filter="all" onclick="filterByStatus('all')">All</button>
+      <button class="filter-btn" data-filter="running" onclick="filterByStatus('running')">Running</button>
+      <button class="filter-btn" data-filter="stopped" onclick="filterByStatus('stopped')">Stopped</button>
+      <button class="filter-btn" data-filter="error" onclick="filterByStatus('error')">Errors</button>
+    </div>
+  </div>
+
+  <!-- Instances Grid -->
+  <div class="instances-grid">
+    {% for instance in instances %}
+    <div class="instance-card" data-id="{{ instance.id }}" data-status="{{ instance.status }}" data-name="{{ instance.name|lower }}">
+      <div class="card-header">
+        <div class="card-title-section">
+          <a href="{% url 'relay:detail' instance.id %}" class="card-title">{{ instance.name }}</a>
+          <span class="status-badge status-{{ instance.status }}">{{ instance.get_status_display }}</span>
+        </div>
+        <div class="card-actions-dropdown">
+          <button class="btn-dots" data-toggle="menu">⋯</button>
+          <div class="dropdown-menu">
+            {% if instance.status == 'stopped' or instance.status == 'error' %}
+              <button class="relay-action-btn" data-action="start" data-id="{{ instance.id }}">Start</button>
+            {% endif %}
+            {% if instance.status == 'running' or instance.status == 'starting' %}
+              <button class="relay-action-btn" data-action="stop" data-id="{{ instance.id }}">Stop</button>
+            {% endif %}
+            {% if instance.status == 'running' or instance.status == 'stopped' %}
+              <button class="relay-action-btn" data-action="restart" data-id="{{ instance.id }}">Restart</button>
+            {% endif %}
+            <button class="relay-action-btn delete-option" data-action="delete" data-id="{{ instance.id }}">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      {% if instance.description %}
+      <p class="card-description">{{ instance.description|truncatewords:15 }}</p>
+      {% endif %}
+
+      <div class="card-stats">
+        <div class="stat">
+          <span class="stat-icon">💬</span>
+          <div>
+            <div class="stat-number">{{ instance.messages_relayed|default:0 }}</div>
+            <div class="stat-label">Messages</div>
+          </div>
+        </div>
+        <div class="stat">
+          <span class="stat-icon">🔗</span>
+          <div>
+            <div class="stat-number">{{ instance.channel_mappings.count }}</div>
+            <div class="stat-label">Channels</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <a href="{% url 'relay:detail' instance.id %}" class="btn-view-details">View Details →</a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-state" style="grid-column: 1/-1; text-align: center; padding: 3rem 2rem;">
+      <p style="font-size: 3rem; margin-bottom: 1rem;">🚀</p>
+      <p style="font-size: 1.25rem; font-weight: 600;">No relay instances yet</p>
+      <p style="color: var(--muted); margin-bottom: 1.5rem;">Create one to get started managing Discord relays</p>
+      <button class="btn-new" onclick="openCreateModal()">+ Create Your First Relay</button>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Notification Modal -->
+<div id="notificationModal" class="modal">
+  <div class="modal-content" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2 id="notificationTitle">Notification</h2>
+      <button class="modal-close" onclick="closeNotification()">&times;</button>
+    </div>
+    <div style="padding: 1.5rem;">
+      <p id="notificationMessage" style="margin: 0; color: var(--text);"></p>
+    </div>
+    <div class="modal-actions" style="padding: 0 1.5rem 1.5rem 1.5rem; border-top: none; margin-top: 0;">
+      <button class="btn-primary" onclick="closeNotification()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmModal" class="modal">
+  <div class="modal-content" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2 id="confirmTitle">Confirm Action</h2>
+      <button class="modal-close" onclick="closeConfirm()">&times;</button>
+    </div>
+    <div style="padding: 1.5rem;">
+      <p id="confirmMessage" style="margin: 0; color: var(--text);"></p>
+    </div>
+    <div class="modal-actions" style="padding: 0 1.5rem 1.5rem 1.5rem; border-top: none; margin-top: 0;">
+      <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-primary" onclick="confirmAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Modal -->
+<div id="createModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Create Relay Instance</h2>
+      <button class="modal-close" onclick="closeCreateModal()">&times;</button>
+    </div>
+    
+    <form id="createForm" onsubmit="submitCreate(event)">
+      <div class="form-group">
+        <label for="name">Name *</label>
+        <input type="text" id="name" name="name" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3"></textarea>
+      </div>
+      
+      <div class="form-group">
+        <label for="token">Discord Token *</label>
+        <input type="password" id="token" name="token" required>
+        <small>Your Discord account token</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="system_webhook">System Webhook URL</label>
+        <input type="url" id="system_webhook" name="system_webhook">
+        <small>Webhook for system notifications (optional)</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="event_webhook">Event Webhook URL</label>
+        <input type="url" id="event_webhook" name="event_webhook">
+        <small>Webhook for event notifications (optional)</small>
+      </div>
+      
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeCreateModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .relay-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .relay-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2.5rem;
+    gap: 2rem;
+  }
+
+  .header-title h1 {
+    margin: 0 0 0.5rem 0;
+    background: linear-gradient(135deg, #7289da, #5865f2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 2.5rem;
+  }
+
+  .header-title p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+
+  .btn-new {
+    padding: 0.875rem 1.75rem;
+    background: linear-gradient(135deg, #43b581, #3ca374);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(67, 181, 129, 0.2);
+  }
+
+  .btn-new:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(67, 181, 129, 0.35);
+  }
+
+  .stats-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .stat-card:hover {
+    border-color: rgba(114, 137, 218, 0.3);
+    box-shadow: 0 4px 12px rgba(114, 137, 218, 0.1);
+  }
+
+  .stat-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+
+  .stat-value {
+    font-size: 2.75rem;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    letter-spacing: -1px;
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+  }
+
+  /* Search & Filter */
+  .search-filter-bar {
+    margin-bottom: 2rem;
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .search-box {
+    position: relative;
+    flex: 1;
+    min-width: 250px;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 1rem;
+    transition: all 0.3s;
+  }
+
+  .search-box input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(114, 137, 218, 0.1);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 0.875rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+
+  .filter-buttons {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: 0.625rem 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .filter-btn.active {
+    background: var(--accent);
+    color: #0b0d12;
+    border-color: var(--accent);
+  }
+
+  /* Grid Layout for Cards */
+  .instances-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 1200px) {
+    .instances-grid {
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    }
+  }
+
+  @media (max-width: 768px) {
+    .instances-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Instance Card */
+  .instance-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: visible;
+  }
+
+  .instance-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7289da, #5865f2);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  .instance-card:hover {
+    border-color: rgba(114, 137, 218, 0.4);
+    box-shadow: 0 8px 24px rgba(114, 137, 218, 0.12);
+  }
+
+  .instance-card:hover::before {
+    transform: scaleX(1);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    gap: 1rem;
+  }
+
+  .card-title-section {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .card-title {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 1.15rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.2s;
+  }
+
+  .card-title:hover {
+    color: var(--accent);
+  }
+
+  .status-badge {
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+
+  .status-running {
+    background: rgba(67, 181, 129, 0.2);
+    color: #43b581;
+  }
+
+  .status-stopped {
+    background: rgba(128, 128, 128, 0.2);
+    color: #888;
+  }
+
+  .status-error {
+    background: rgba(240, 71, 71, 0.2);
+    color: #f04747;
+  }
+
+  .status-starting {
+    background: rgba(250, 166, 26, 0.2);
+    color: #faa61a;
+  }
+
+  /* Dropdown Menu */
+  .card-actions-dropdown {
+    position: relative;
+    z-index: 2;
+  }
+
+  .btn-dots {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.25rem;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .btn-dots:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+
+  .card-actions-dropdown .dropdown-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    min-width: 160px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  .card-actions-dropdown .dropdown-menu.active {
+    display: block;
+  }
+
+  .card-actions-dropdown .dropdown-menu button {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: none;
+    border: none;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+  }
+
+  .card-actions-dropdown .dropdown-menu button:hover {
+    background: var(--border);
+    color: var(--accent);
+  }
+
+  .card-actions-dropdown .dropdown-menu button.delete-option:hover {
+    color: #f04747;
+  }
+
+  .card-description {
+    color: var(--muted);
+    margin: 0 0 1rem 0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  /* Card Stats */
+  .card-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin: 1rem 0;
+    padding: 1rem 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    flex: 1;
+  }
+
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: left;
+  }
+
+  .stat-icon {
+    font-size: 1.5rem;
+  }
+
+  .stat-number {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-weight: 500;
+  }
+
+  /* Card Footer */
+  .card-footer {
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .btn-view-details {
+    flex: 1;
+    padding: 0.75rem;
+    background: var(--accent);
+    color: #0b0d12;
+    border: none;
+    border-radius: 8px;
+    text-align: center;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.95rem;
+  }
+
+  .btn-view-details:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(114, 137, 218, 0.3);
+  }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+  }
+
+  /* Modal styles */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal.active {
+    display: flex;
+  }
+
+  .modal-content {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    max-width: 600px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    background: linear-gradient(135deg, #7289da, #5865f2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-size: 1.5rem;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 2rem;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    transition: color 0.2s;
+  }
+
+  .modal-close:hover {
+    color: var(--text);
+  }
+
+  #createForm {
+    padding: 1.5rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .form-group input,
+  .form-group textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .form-group small {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    margin-top: 1rem;
+  }
+
+  .btn-primary, .btn-secondary {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0b0d12;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(114, 137, 218, 0.3);
+  }
+
+  .btn-secondary {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border);
+    border-color: var(--accent);
+  }
+</style>
+
+<script>
+  window.relayListState = window.relayListState || {};
+  window.relayListActions = window.relayListActions || {};
+
+  function initRelayListState() {
+    if (!window.relayListState) window.relayListState = {};
+    relayListState.createModal = document.getElementById('createModal');
+    relayListState.notificationModal = document.getElementById('notificationModal');
+    relayListState.confirmModal = document.getElementById('confirmModal');
+    relayListState.confirmCallback = relayListState.confirmCallback || null;
+    relayListState.currentStatusFilter = relayListState.currentStatusFilter || 'all';
+  }
+
+  // Always reinitialize modal references when content loads
+  initRelayListState();
+
+  // Custom notification (replaces alert)
+  window.showNotification = function(message, title = 'Notification') {
+    document.getElementById('notificationTitle').textContent = title;
+    document.getElementById('notificationMessage').textContent = message;
+    relayListState.notificationModal.classList.add('active');
+  };
+
+  window.closeNotification = function() {
+    relayListState.notificationModal.classList.remove('active');
+  };
+
+  // Custom confirmation (replaces confirm)
+  window.showConfirm = function(message, callback, title = 'Confirm Action') {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmMessage').textContent = message;
+    relayListState.confirmCallback = callback;
+    relayListState.confirmModal.classList.add('active');
+  };
+
+  window.closeConfirm = function() {
+    relayListState.confirmModal.classList.remove('active');
+    relayListState.confirmCallback = null;
+  };
+
+  window.confirmAction = function() {
+    if (relayListState.confirmCallback) {
+      relayListState.confirmCallback();
+    }
+    closeConfirm();
+  };
+
+  // Filter and Search Functions
+  window.filterInstances = function() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const cards = document.querySelectorAll('.instance-card');
+    
+    cards.forEach(card => {
+      const name = card.getAttribute('data-name');
+      const status = card.getAttribute('data-status');
+      
+      const matchesSearch = name.includes(searchTerm);
+      const matchesStatus = relayListState.currentStatusFilter === 'all' || status === relayListState.currentStatusFilter;
+      
+      card.style.display = matchesSearch && matchesStatus ? '' : 'none';
+    });
+  };
+
+  window.filterByStatus = function(status) {
+    relayListState.currentStatusFilter = status;
+    
+    // Update active button
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    filterInstances();
+  };
+
+  // Setup event delegation for relay list interactions
+  if (!window.relayListListenersBound) {
+    console.log('[Relay List] Setting up event delegation');
+    
+    // Single click handler for all dropdown interactions
+    document.addEventListener('click', (e) => {
+      // Handle btn-dots toggle
+      const toggleBtn = e.target.closest('[data-toggle="menu"]');
+      if (toggleBtn) {
+        console.log('[Relay List] btn-dots clicked');
+        e.stopPropagation();
+        const menu = toggleBtn.parentElement.querySelector('.dropdown-menu');
+        
+        // Close all other menus
+        document.querySelectorAll('.card-actions-dropdown .dropdown-menu.active').forEach(m => {
+          if (m !== menu) m.classList.remove('active');
+        });
+        
+        menu.classList.toggle('active');
+        return;
+      }
+
+      // Handle action buttons inside dropdowns
+      const actionBtn = e.target.closest('.relay-action-btn');
+      if (actionBtn) {
+        console.log('[Relay List] action button clicked:', actionBtn.dataset.action);
+        e.preventDefault();
+        e.stopPropagation();
+        const action = actionBtn.dataset.action;
+        const id = actionBtn.dataset.id;
+        if (action && relayListActions[action]) {
+          relayListActions[action](id);
+        }
+        return;
+      }
+
+      // Close dropdown when clicking outside
+      if (!e.target.closest('.card-actions-dropdown')) {
+        document.querySelectorAll('.card-actions-dropdown .dropdown-menu.active').forEach(menu => {
+          menu.classList.remove('active');
+        });
+      }
+    }, true); // Use capture phase
+
+    window.relayListListenersBound = true;
+    console.log('[Relay List] Event delegation setup complete');
+  } else {
+    console.log('[Relay List] Event delegation already bound');
+  }
+
+  window.openCreateModal = function() {
+    relayListState.createModal.classList.add('active');
+  };
+
+  window.closeCreateModal = function() {
+    relayListState.createModal.classList.remove('active');
+    document.getElementById('createForm').reset();
+  };
+
+  window.submitCreate = async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
+    try {
+      const response = await fetch('{% url "relay:create" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(data)
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        window.location.reload();
+      } else {
+        showNotification(result.error, 'Error');
+      }
+    } catch (error) {
+      showNotification('Failed to create relay: ' + error.message, 'Error');
+    }
+  };
+
+  relayListActions.start = async function(id) {
+    showConfirm('Start this relay instance?', async () => {
+      try {
+        const response = await fetch(`/relay/${id}/start/`, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+          }
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+          window.location.reload();
+        } else {
+          showNotification(result.error, 'Error');
+        }
+      } catch (error) {
+        showNotification('Failed to start relay: ' + error.message, 'Error');
+      }
+    }, 'Start Relay');
+  };
+
+  relayListActions.stop = async function(id) {
+    showConfirm('Stop this relay instance?', async () => {
+      try {
+        const response = await fetch(`/relay/${id}/stop/`, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+          }
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+          window.location.reload();
+        } else {
+          showNotification(result.error, 'Error');
+        }
+      } catch (error) {
+        showNotification('Failed to stop relay: ' + error.message, 'Error');
+      }
+    }, 'Stop Relay');
+  };
+
+  relayListActions.restart = async function(id) {
+    showConfirm('Restart this relay instance?', async () => {
+      try {
+        const response = await fetch(`/relay/${id}/restart/`, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+          }
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+          window.location.reload();
+        } else {
+          showNotification(result.error, 'Error');
+        }
+      } catch (error) {
+        showNotification('Failed to restart relay: ' + error.message, 'Error');
+      }
+    }, 'Restart Relay');
+  };
+
+  relayListActions.delete = async function(id) {
+    showConfirm('Delete this relay instance? This action cannot be undone.', async () => {
+      try {
+        const response = await fetch(`/relay/${id}/delete/`, {
+          method: 'DELETE',
+          headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+          }
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+          window.location.reload();
+        } else {
+          showNotification(result.error, 'Error');
+        }
+      } catch (error) {
+        showNotification('Failed to delete relay: ' + error.message, 'Error');
+      }
+    }, 'Delete Relay');
+  };
+
+  // Close modal on ESC
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (createModal.classList.contains('active')) {
+        closeCreateModal();
+      }
+      if (notificationModal.classList.contains('active')) {
+        closeNotification();
+      }
+      if (confirmModal.classList.contains('active')) {
+        closeConfirm();
+      }
+    }
+  });
+
+  // Close modal on background click
+  createModal.addEventListener('click', (e) => {
+    if (e.target === createModal) {
+      closeCreateModal();
+    }
+  });
+
+  notificationModal.addEventListener('click', (e) => {
+    if (e.target === notificationModal) {
+      closeNotification();
+    }
+  });
+
+  confirmModal.addEventListener('click', (e) => {
+    if (e.target === confirmModal) {
+      closeConfirm();
+    }
+  });
+</script>
+{% endblock %}

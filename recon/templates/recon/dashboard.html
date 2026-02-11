@@ -1,0 +1,1004 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Recon Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .recon-container {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        color: #e2e8f0;
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .system-selector {
+        background: rgba(30, 41, 59, 0.8);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .system-selector select {
+        width: 100%;
+        padding: 0.75rem;
+        background: rgba(15, 23, 42, 0.9);
+        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 4px;
+        font-size: 1rem;
+    }
+    
+    .system-selector select option {
+        background: #0f172a;
+        color: #e2e8f0;
+    }
+    
+    .header-title {
+        margin-bottom: 0.3rem;
+    }
+
+    .header-title h1 {
+        margin: 0 0 0.2rem;
+        background: linear-gradient(135deg, #7289da, #5865f2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-size: 1.5rem;
+    }
+
+    .header-title p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    .stats-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin: 1rem 0 1.5rem 0;
+        flex-wrap: wrap;
+    }
+
+    .search-input {
+        width: 320px;
+        max-width: 100%;
+        padding: 0.6rem 0.8rem;
+        background: rgba(15, 23, 42, 0.9);
+        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 6px;
+        font-size: 0.9rem;
+        outline: none;
+    }
+
+    .search-input::placeholder {
+        color: #64748b;
+    }
+
+    .live-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.15);
+        color: #86efac;
+        font-size: 0.8rem;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+    
+    .stat-block {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .stat-label {
+        font-size: 0.875rem;
+        color: #94a3b8;
+        margin-bottom: 0.25rem;
+    }
+    
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #f1f5f9;
+    }
+    
+    .refresh-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: #94a3b8;
+    }
+    
+    .pulse {
+        width: 8px;
+        height: 8px;
+        background: #10b981;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    
+    .agents-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--panel);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    table.agents-table thead th.sortable {
+        cursor: pointer;
+        user-select: none;
+        position: relative;
+        padding-right: 1.75rem;
+    }
+
+    table.agents-table thead th.sortable::after {
+        content: "↕";
+        position: absolute;
+        right: 0.6rem;
+        color: #64748b;
+        font-size: 0.75rem;
+    }
+
+    table.agents-table thead th.sortable.asc::after {
+        content: "↑";
+        color: #93c5fd;
+    }
+
+    table.agents-table thead th.sortable.desc::after {
+        content: "↓";
+        color: #93c5fd;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+        margin: 1.5rem 0;
+    }
+
+    .stat-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    .stat-card .label {
+        color: #94a3b8;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 0.4rem;
+    }
+
+    .stat-card .value {
+        color: #f1f5f9;
+        font-size: 1.6rem;
+        font-weight: 700;
+    }
+
+    .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+    }
+
+    .chip {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .rank-list {
+        list-style: none;
+        padding: 0;
+        margin: 0.35rem 0 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+
+    .rank-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 10px;
+        padding: 0.45rem 0.6rem;
+        font-size: 0.8rem;
+        color: #e2e8f0;
+    }
+
+    .rank-item span {
+        color: #93c5fd;
+        font-weight: 600;
+        margin-left: 0.5rem;
+    }
+
+    .filters-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-select {
+        background: rgba(15, 23, 42, 0.9);
+        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 6px;
+        padding: 0.55rem 0.75rem;
+        font-size: 0.85rem;
+        min-width: 180px;
+    }
+    
+    table.agents-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+        min-width: 980px;
+    }
+    
+    table.agents-table thead {
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    
+    table.agents-table thead th {
+        padding: 0.75rem 0.9rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.75rem;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--border);
+    }
+    
+    table.agents-table tbody tr {
+        border-bottom: 1px solid rgba(32, 34, 37, 0.6);
+        transition: all 0.2s ease;
+    }
+    
+    table.agents-table tbody tr:hover {
+        background: rgba(114, 137, 218, 0.08);
+    }
+
+    table.agents-table tbody tr:nth-child(odd) {
+        background: transparent;
+    }
+    
+    table.agents-table tbody td {
+        padding: 0.75rem 0.9rem;
+        color: #cbd5e1;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    
+    .ship-type-badge {
+        display: inline-block;
+        background: rgba(59, 130, 246, 0.2);
+        color: #60a5fa;
+        padding: 0.375rem 0.75rem;
+        border-radius: 4px;
+        font-weight: 500;
+        font-family: monospace;
+    }
+
+    .th-icon {
+        margin-right: 0.4rem;
+        opacity: 0.8;
+    }
+    
+    .owner-cell {
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .owner-cell:hover {
+        color: #60a5fa;
+        text-decoration: underline;
+    }
+    
+    .owner-name {
+        display: block;
+        font-weight: 500;
+        color: #f1f5f9;
+        margin-bottom: 0.25rem;
+    }
+    
+    .owner-subtext {
+        display: block;
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+
+    .owner-org {
+        display: block;
+        font-size: 0.75rem;
+        color: #60a5fa;
+    }
+    
+    .owner-type {
+        display: inline-block;
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+    
+    .sight-count {
+        display: inline-block;
+        background: rgba(245, 158, 11, 0.2);
+        color: #fbbf24;
+        padding: 0.375rem 0.75rem;
+        border-radius: 4px;
+        font-weight: 600;
+    }
+    
+    .time-ago {
+        font-size: 0.875rem;
+        color: #94a3b8;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #64748b;
+    }
+    
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    .system-name-header {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #f1f5f9;
+    }
+
+    @media (max-width: 768px) {
+        table.agents-table {
+            font-size: 0.75rem;
+        }
+        table.agents-table thead th,
+        table.agents-table tbody td {
+            padding: 0.5rem;
+        }
+        .owner-name {
+            font-size: 0.875rem;
+        }
+    }
+
+    @media (max-width: 1200px) {
+        div[style*="grid-template-columns: 1fr 1fr"] {
+            grid-template-columns: 1fr !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="recon-container">
+    <div class="container-xl" style="padding: 0 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; gap: 1rem; flex-wrap: wrap;">
+            <div class="header-title">
+                <h1>Recon Dashboard</h1>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+                <div class="refresh-indicator">
+                    <div class="pulse"></div>
+                    Last scanned: <time id="lastScanned" datetime="">—</time>
+                </div>
+                <div class="live-status">
+                    <span class="pulse" style="width:6px;height:6px;"></span>
+                    Live updates every 5s
+                </div>
+            </div>
+        </div>
+        
+        <div class="system-selector">
+            <label style="display: block; margin-bottom: 0.75rem; font-weight: 600; font-size: 0.875rem;">Select System</label>
+            <select id="systemSelect" style="flex: 1;">
+                <option value="">-- Choose a system --</option>
+                {% for system in systems %}
+                    <option value="{{ system.id }}" {% if selected_system.id == system.id %}selected{% endif %}>
+                        {{ system.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        {% if selected_system %}
+            <div class="stats-header">
+                <div>
+                    <p style="color: #94a3b8; margin: 0; margin-top: 0.25rem;"><span id="shipCount">{{ ship_count }}</span> ships | <span id="pilotCount">{{ local_count }}</span> pilots in local</p>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <div style="display: flex; gap: 0.75rem; flex: 1;">
+                    <input id="searchInput" class="search-input" type="text" placeholder="Search entities..." oninput="filterTable()" style="flex: 1;" />
+                    <input id="localSearchInput" class="search-input" type="text" placeholder="Search pilots..." oninput="filterLocalTable()" style="flex: 1;" />
+                </div>
+            </div>
+
+            <!-- Two Column Layout -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                
+                <!-- LEFT COLUMN: ENTITIES/SHIPS -->
+                <div>
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <h2 style="margin: 0; font-size: 1.1rem; color: #f1f5f9; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">SHIPS</h2>
+                        <span style="padding: 0.4rem 0.9rem; background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-radius: 6px; font-size: 0.85rem; font-weight: 600; border: 1px solid rgba(59, 130, 246, 0.3);" id="shipCountBadge">{{ ship_count }}</span>
+                    </div>
+                    
+                    <div class="stat-card" style="margin-bottom: 1.5rem;">
+                        <div class="label">Top Alliances</div>
+                        <ol class="rank-list" id="topAlliances"></ol>
+                    </div>
+
+                    <div class="filters-row" style="margin-bottom: 1.5rem;">
+                        <select id="shipTypeFilter" class="filter-select" onchange="filterTable()" style="flex: 1;">
+                            <option value="">All Ship Types</option>
+                        </select>
+                        <select id="allianceFilter" class="filter-select" onchange="filterTable()" style="flex: 1;">
+                            <option value="">All Alliances</option>
+                        </select>
+                    </div>
+
+                    {% if ships %}
+                        <div class="agents-table-wrapper" style="max-height: 400px; overflow-y: auto;">
+                            <table class="agents-table">
+                                <thead>
+                                    <tr>
+                                        <th class="sortable" data-sort="ship">Ship</th>
+                                        <th class="sortable" data-sort="character">Character</th>
+                                        <th class="sortable" data-sort="alliance">Alliance</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="shipsTableBody">
+                                    {% for ship in ships %}
+                                        <tr data-ship="{{ ship.ship_type|lower }}" data-owner="{{ ship.owner_name|lower }}" data-owner-id="{{ ship.owner_id }}" data-corp="{{ ship.corp_name|lower }}" data-alliance="{{ ship.alliance_name|lower }}">
+                                            <td><span class="ship-type-badge">{{ ship.ship_type }}</span></td>
+                                            <td class="owner-cell" onclick="viewOwnerHistory('{{ ship.owner_id }}')"><span class="owner-name">{{ ship.owner_name }}</span></td>
+                                            <td><span class="owner-subtext">{% if ship.alliance_name %}{{ ship.alliance_name }}{% else %}—{% endif %}</span></td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📭</div>
+                            <p>No entities detected yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- RIGHT COLUMN: LOCAL PILOTS -->
+                <div>
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <h2 style="margin: 0; font-size: 1.1rem; color: #f1f5f9; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Pilots in Local</h2>
+                        <span style="padding: 0.4rem 0.9rem; background: rgba(16, 185, 129, 0.15); color: #86efac; border-radius: 6px; font-size: 0.85rem; font-weight: 600; border: 1px solid rgba(16, 185, 129, 0.3);" id="pilotCountBadge">{{ local_count }}</span>
+                    </div>
+
+                    <div class="stat-card" style="margin-bottom: 1.5rem;">
+                        <div class="label">Top Alliances (Local)</div>
+                        <ol class="rank-list" id="topAlliacesLocal"></ol>
+                    </div>
+
+                    <div class="filters-row" style="margin-bottom: 1.5rem;">
+                        <select id="allianceLocalFilter" class="filter-select" onchange="filterLocalTable()" style="flex: 1;">
+                            <option value="">All Alliances</option>
+                        </select>
+                    </div>
+
+                    {% if local_pilots %}
+                        <div class="agents-table-wrapper" style="max-height: 400px; overflow-y: auto;">
+                            <table class="agents-table">
+                                <thead>
+                                    <tr>
+                                        <th class="sortable" data-sort="pilot">Pilot</th>
+                                        <th class="sortable" data-sort="corp">Corporation</th>
+                                        <th class="sortable" data-sort="alliance">Alliance</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="localTableBody">
+                                    {% for pilot in local_pilots %}
+                                        <tr data-pilot="{{ pilot.pilot_name|lower }}" data-corp="{{ pilot.corp_name|lower }}" data-alliance="{{ pilot.alliance_name|lower }}">
+                                            <td><span class="owner-name" style="margin: 0;">{{ pilot.pilot_name }}</span></td>
+                                            <td><span class="owner-org">{% if pilot.corp_name %}{{ pilot.corp_name }}{% else %}—{% endif %}</span></td>
+                                            <td><span class="owner-subtext">{% if pilot.alliance_name %}{{ pilot.alliance_name }}{% else %}—{% endif %}</span></td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📭</div>
+                            <p>No pilots in local.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </div>
+            <!-- Stats Summary Row -->
+            <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-top: 2rem;">
+                <div class="stat-card">
+                    <div class="label">Ships Detected</div>
+                    <div style="color: #f1f5f9; font-size: 0.9rem; line-height: 1.6; margin-top: 0.5rem; max-height: 200px; overflow-y: auto; padding-right: 0.5rem;" id="shipsSummary">—</div>
+                </div>
+            </div>
+
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">🔭</div>
+                <p>Select a system to view reconnaissance data.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const systemId = {% if selected_system %}{{ selected_system.id }}{% else %}null{% endif %};
+
+    function viewOwnerHistory(ownerId) {
+        window.location.href = `{% url 'recon:owner_history' %}?owner_id=${ownerId}`;
+    }
+
+    function timeAgo(isoString) {
+        const now = new Date();
+        const then = new Date(isoString);
+        const diffMs = Math.max(0, now - then);
+        const diffSec = Math.floor(diffMs / 1000);
+        if (diffSec < 60) return `${diffSec}s ago`;
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin}m ago`;
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return `${diffHr}h ago`;
+        const diffDay = Math.floor(diffHr / 24);
+        return `${diffDay}d ago`;
+    }
+
+    function renderShips(ships) {
+        const tbody = document.getElementById("shipsTableBody");
+        if (!tbody) return;
+        
+        // Don't clear if we got no data - preserve existing rows
+        if (!Array.isArray(ships) || ships.length === 0) {
+            return;
+        }
+        
+        // Differential update: build map of existing rows and new data
+        const existingRows = new Map();
+        tbody.querySelectorAll("tr").forEach(tr => {
+            const ownerId = tr.getAttribute("data-owner-id");
+            const shipType = tr.getAttribute("data-ship");
+            if (ownerId && shipType) {
+                const key = `${ownerId}_${shipType}`;
+                existingRows.set(key, tr);
+            }
+        });
+        
+        const shipCounts = {};
+        const allianceCounts = {};
+        const corpCounts = {};
+        const newRows = new Set();
+        
+        ships.forEach((ship) => {
+            if (!ship.owner_id) return; // Skip ships without owner ID
+            
+            const ownerType = (ship.owner_type || "unknown").toLowerCase();
+            const corp = (ship.corp_name || "").toLowerCase();
+            const alliance = (ship.alliance_name || "").toLowerCase();
+            const key = `${ship.owner_id}_${(ship.ship_type || "").toLowerCase()}`;
+            
+            newRows.add(key);
+            
+            // Reuse existing row or create new
+            let tr = existingRows.get(key);
+            if (!tr) {
+                tr = document.createElement("tr");
+                tbody.appendChild(tr);
+            }
+            
+            tr.setAttribute("data-ship", (ship.ship_type || "").toLowerCase());
+            tr.setAttribute("data-owner", (ship.owner_name || "").toLowerCase());
+            tr.setAttribute("data-owner-id", ship.owner_id || "");
+            tr.setAttribute("data-corp", corp);
+            tr.setAttribute("data-alliance", alliance);
+            tr.innerHTML = `
+                <td>
+                    <span class="ship-type-badge">${ship.ship_type || "Unknown"}</span>
+                </td>
+                <td class="owner-cell" onclick="viewOwnerHistory('${ship.owner_id}')">
+                    <span class="owner-name">${ship.owner_name || ship.owner_id}</span>
+                </td>
+                <td>
+                    <span class="owner-org">${ship.corp_name || "—"}</span>
+                </td>
+                <td>
+                    <span class="owner-subtext">${ship.alliance_name || "—"}</span>
+                </td>
+            `;
+
+            const shipType = ship.ship_type || "Unknown";
+            shipCounts[shipType] = (shipCounts[shipType] || 0) + 1;
+            if (ship.alliance_name) {
+                allianceCounts[ship.alliance_name] = (allianceCounts[ship.alliance_name] || 0) + 1;
+            }
+            if (ship.corp_name) {
+                corpCounts[ship.corp_name] = (corpCounts[ship.corp_name] || 0) + 1;
+            }
+        });
+        
+        // Remove rows for ships no longer in the list
+        existingRows.forEach((tr, key) => {
+            if (!newRows.has(key)) {
+                tr.remove();
+            }
+        });
+
+        updateStatsAndFilters(ships, shipCounts, allianceCounts, corpCounts);
+        filterTable();
+    }
+
+    function updateStatsAndFilters(ships, shipCounts, allianceCounts, corpCounts) {
+        const shipsSummaryEl = document.getElementById("shipsSummary");
+        if (shipsSummaryEl) {
+            // Format: "Zealot x7\nRifter x3\n..." (one per line)
+            const shipList = Object.entries(shipCounts)
+                .sort((a, b) => b[1] - a[1])
+                .map(([type, count]) => `${type} x${count}`)
+                .join("\n");
+            shipsSummaryEl.textContent = shipList || "—";
+            shipsSummaryEl.style.whiteSpace = "pre-wrap";
+        }
+
+        // Populate Top Alliances list
+        const topAlliances = document.getElementById("topAlliances");
+        if (topAlliances) {
+            topAlliances.innerHTML = "";
+            const sortedAlliances = Object.entries(allianceCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);  // Top 5
+            if (sortedAlliances.length > 0) {
+                sortedAlliances.forEach(([alliance, count]) => {
+                    const li = document.createElement("li");
+                    li.textContent = `${alliance} x${count}`;
+                    topAlliances.appendChild(li);
+                });
+            } else {
+                topAlliances.innerHTML = "<li>—</li>";
+            }
+        }
+
+        // Populate ship type filter
+        const shipTypeFilter = document.getElementById("shipTypeFilter");
+        if (shipTypeFilter) populateFilterDropdown(shipTypeFilter, Object.keys(shipCounts), "All Ship Types");
+
+        // Populate alliance filter for entities
+        const allianceFilter = document.getElementById("allianceFilter");
+        if (allianceFilter) populateFilterDropdown(allianceFilter, Object.keys(allianceCounts), "All Alliances");
+    }
+
+    function updateLocalPilots(pilots) {
+        const localCountEl = document.getElementById("pilotCount");
+        if (localCountEl) localCountEl.textContent = pilots.length;
+        
+        // Don't clear if we got no data - preserve existing rows
+        if (!Array.isArray(pilots) || pilots.length === 0) {
+            return;
+        }
+        
+        // Rebuild local pilots table with differential updates
+        const localTbody = document.getElementById("localTableBody");
+        if (localTbody) {
+            // Build map of existing rows
+            const existingRows = new Map();
+            localTbody.querySelectorAll("tr").forEach(tr => {
+                const pilotName = tr.getAttribute("data-pilot");
+                if (pilotName) {
+                    existingRows.set(pilotName, tr);
+                }
+            });
+            
+            const newPilots = new Set();
+            
+            pilots.forEach(pilot => {
+                if (!pilot.pilot_name) return; // Skip pilots without name
+                
+                const pilotName = (pilot.pilot_name || "").toLowerCase();
+                newPilots.add(pilotName);
+                
+                // Reuse existing row or create new
+                let tr = existingRows.get(pilotName);
+                if (!tr) {
+                    tr = document.createElement("tr");
+                    localTbody.appendChild(tr);
+                }
+                
+                tr.setAttribute("data-pilot", pilotName);
+                tr.setAttribute("data-corp", (pilot.corp_name || "").toLowerCase());
+                tr.setAttribute("data-alliance", (pilot.alliance_name || "").toLowerCase());
+                tr.innerHTML = `
+                    <td><span class="owner-name" style="margin: 0;">${pilot.pilot_name || "Unknown"}</span></td>
+                    <td><span class="owner-org">${pilot.corp_name || "—"}</span></td>
+                    <td><span class="owner-subtext">${pilot.alliance_name || "—"}</span></td>
+                `;
+            });
+            
+            // Remove rows for pilots no longer in the list
+            existingRows.forEach((tr, pilotName) => {
+                if (!newPilots.has(pilotName)) {
+                    tr.remove();
+                }
+            });
+        }
+        
+        // Calculate alliance counts
+        const allianceCounts = {};
+        pilots.forEach(pilot => {
+            if (pilot.alliance_name) {
+                allianceCounts[pilot.alliance_name] = (allianceCounts[pilot.alliance_name] || 0) + 1;
+            }
+        });
+        
+        // Populate Top Alliances (Local) list
+        const topAlliacesLocal = document.getElementById("topAlliacesLocal");
+        if (topAlliacesLocal) {
+            topAlliacesLocal.innerHTML = "";
+            const sortedAlliances = Object.entries(allianceCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);  // Top 5
+            if (sortedAlliances.length > 0) {
+                sortedAlliances.forEach(([alliance, count]) => {
+                    const li = document.createElement("li");
+                    li.textContent = `${alliance} x${count}`;
+                    topAlliacesLocal.appendChild(li);
+                });
+            } else {
+                topAlliacesLocal.innerHTML = "<li>—</li>";
+            }
+        }
+        
+        const allianceLocalFilter = document.getElementById("allianceLocalFilter");
+        if (allianceLocalFilter) populateFilterDropdown(allianceLocalFilter, Object.keys(allianceCounts), "All Alliances");
+        
+        filterLocalTable();
+    }
+
+    function populateFilterDropdown(selectEl, values, defaultText) {
+        const current = selectEl.value;
+        const options = values.sort((a, b) => a.localeCompare(b));
+        selectEl.innerHTML = `<option value="">${defaultText}</option>`;
+        options.forEach((value) => {
+            const option = document.createElement("option");
+            option.value = value.toLowerCase();
+            option.textContent = value;
+            selectEl.appendChild(option);
+        });
+        if (current) selectEl.value = current;
+    }
+
+    function filterLocalTable() {
+        const input = document.getElementById("localSearchInput");
+        const query = (input?.value || "").toLowerCase().trim();
+        const allianceLocalFilter = document.getElementById("allianceLocalFilter");
+        const allianceFilterVal = (allianceLocalFilter?.value || "").toLowerCase();
+        const rows = document.querySelectorAll("#localTableBody tr");
+        rows.forEach((row) => {
+            const pilot = row.getAttribute("data-pilot") || "";
+            const corp = row.getAttribute("data-corp") || "";
+            const alliance = row.getAttribute("data-alliance") || "";
+            const matchQuery = !query || pilot.includes(query) || corp.includes(query) || alliance.includes(query);
+            const matchAlliance = !allianceFilterVal || alliance.includes(allianceFilterVal);
+            const match = matchQuery && matchAlliance;
+            row.style.display = match ? "" : "none";
+        });
+    }
+
+    function sortTable(sortKey) {
+        const tbody = document.getElementById("shipsTableBody");
+        if (!tbody) return;
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        const headers = document.querySelectorAll(".agents-table thead th.sortable");
+        let currentDir = "asc";
+
+        headers.forEach((h) => {
+            if (h.dataset.sort === sortKey) {
+                if (h.classList.contains("asc")) currentDir = "desc";
+                h.classList.remove("asc", "desc");
+            } else {
+                h.classList.remove("asc", "desc");
+            }
+        });
+
+        const getter = (row) => {
+            if (sortKey === "ship") return row.getAttribute("data-ship") || "";
+            if (sortKey === "character") return row.getAttribute("data-owner") || "";
+            if (sortKey === "corp") return row.getAttribute("data-corp") || "";
+            if (sortKey === "alliance") return row.getAttribute("data-alliance") || "";
+            return "";
+        };
+
+        rows.sort((a, b) => {
+            const av = getter(a);
+            const bv = getter(b);
+            if (av === bv) return 0;
+            if (currentDir === "asc") return av > bv ? 1 : -1;
+            return av < bv ? 1 : -1;
+        });
+
+        rows.forEach((row) => tbody.appendChild(row));
+
+        headers.forEach((h) => {
+            if (h.dataset.sort === sortKey) {
+                h.classList.add(currentDir);
+            }
+        });
+    }
+
+    function filterTable() {
+        const input = document.getElementById("searchInput");
+        const query = (input?.value || "").toLowerCase().trim();
+        const shipTypeFilter = document.getElementById("shipTypeFilter");
+        const allianceFilter = document.getElementById("allianceFilter");
+        const shipFilterVal = (shipTypeFilter?.value || "").toLowerCase();
+        const allianceFilterVal = (allianceFilter?.value || "").toLowerCase();
+        const rows = document.querySelectorAll("#shipsTableBody tr");
+        rows.forEach((row) => {
+            const ship = row.getAttribute("data-ship") || "";
+            const owner = row.getAttribute("data-owner") || "";
+            const ownerId = row.getAttribute("data-owner-id") || "";
+            const alliance = row.getAttribute("data-alliance") || "";
+            const matchQuery = !query || ship.includes(query) || owner.includes(query) || ownerId.includes(query) || alliance.includes(query);
+            const matchShip = !shipFilterVal || ship.includes(shipFilterVal);
+            const matchAlliance = !allianceFilterVal || alliance.includes(allianceFilterVal);
+            const match = matchQuery && matchShip && matchAlliance;
+            row.style.display = match ? "" : "none";
+        });
+    }
+
+    function bindSortHandlers() {
+        const headers = document.querySelectorAll(".agents-table thead th.sortable");
+        headers.forEach((h) => {
+            h.addEventListener("click", () => sortTable(h.dataset.sort));
+        });
+    }
+
+    async function fetchLiveData() {
+        if (!systemId) return;
+        try {
+            const response = await fetch(`/recon/api/system/${systemId}/`, {
+                cache: "no-store",
+                credentials: "same-origin",
+                headers: { "Accept": "application/json" }
+            });
+            if (!response.ok) return;
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) return;
+            const data = await response.json();
+
+            const lastScannedEl = document.getElementById("lastScanned");
+            const shipCountEl = document.getElementById("shipCount");
+            if (lastScannedEl && data.last_scanned) {
+                lastScannedEl.setAttribute("datetime", data.last_scanned);
+                lastScannedEl.textContent = timeAgo(data.last_scanned);
+            } else if (lastScannedEl) {
+                lastScannedEl.textContent = "—";
+            }
+            if (shipCountEl && typeof data.ship_count === "number") {
+                shipCountEl.textContent = data.ship_count;
+            }
+
+            if (Array.isArray(data.ships)) {
+                renderShips(data.ships);
+            }
+
+            if (Array.isArray(data.local_pilots)) {
+                updateLocalPilots(data.local_pilots);
+            }
+        } catch (err) {
+            // silent fail
+        }
+    }
+
+    if (systemId) {
+        fetchLiveData();
+        setInterval(fetchLiveData, 5000);
+    }
+
+    // Handle system selector AJAX
+    const systemSelect = document.getElementById("systemSelect");
+    if (systemSelect) {
+        systemSelect.addEventListener("change", async function() {
+            if (!this.value) return;
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set("system", this.value);
+                window.history.pushState({ system: this.value }, "", url);
+                
+                // Fetch new data
+                const response = await fetch(`/recon/api/system/${this.value}/`, {
+                    cache: "no-store",
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" }
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                
+                // Update page title
+                const systemNameEl = document.getElementById("systemName");
+                if (systemNameEl) {
+                    systemNameEl.textContent = data.system_name || "Unknown";
+                }
+                
+                // Update counts
+                const shipCountEl = document.getElementById("shipCount");
+                const pilotCountEl = document.getElementById("pilotCount");
+                if (shipCountEl) shipCountEl.textContent = data.ship_count || 0;
+                if (pilotCountEl) pilotCountEl.textContent = data.local_count || 0;
+                
+                // Update last scanned
+                const lastScannedEl = document.getElementById("lastScanned");
+                if (lastScannedEl && data.last_scanned) {
+                    lastScannedEl.setAttribute("datetime", data.last_scanned);
+                    lastScannedEl.textContent = timeAgo(data.last_scanned);
+                }
+                
+                // Update ships and pilots
+                if (Array.isArray(data.ships)) {
+                    renderShips(data.ships);
+                }
+                if (Array.isArray(data.local_pilots)) {
+                    updateLocalPilots(data.local_pilots);
+                }
+            } catch (err) {
+                console.error("Error loading system data:", err);
+            }
+        });
+    }
+
+    bindSortHandlers();
+</script>
+{% endblock %}

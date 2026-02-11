@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Webhook Repeater - {{ instance.name }}{% endblock %}
+
+{% block content %}
+<div class="relay-container">
+  <div class="detail-header">
+    <div class="header-content">
+      <a href="{% url 'relay:detail' instance.id %}" class="back-link">← Back to Relay</a>
+      <h1>Webhook Repeater</h1>
+      <p class="header-subtitle">Fan-out webhook messages to other webhooks.</p>
+    </div>
+  </div>
+
+  <div class="detail-content">
+    <div class="section-card">
+      <div class="section-header">
+        <h2>How to Use</h2>
+      </div>
+      <div style="padding: 1rem; background: var(--card-bg); border-radius: 8px; margin-bottom: 1rem;">
+        <p><strong>Option 1: Use with Discord Relay (Recommended)</strong></p>
+        <ol style="margin: 0.5rem 0; padding-left: 1.5rem;">
+          <li>In the main relay, send Discord messages to a webhook URL</li>
+          <li>That webhook posts to a Discord channel (where the repeater bot can see it)</li>
+          <li>Add that webhook URL as the "Source Webhook URL" below</li>
+          <li>The repeater will automatically forward those messages to all destination webhooks</li>
+        </ol>
+        
+        <p style="margin-top: 1rem;"><strong>Option 2: Direct HTTP Proxy</strong></p>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          Send directly to: <code>http://localhost:3100/proxy?source=WEBHOOK_ID</code>
+          <br>Replace WEBHOOK_ID with the "Source ID" shown below.
+        </p>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-header">
+        <h2>Add Mapping</h2>
+      </div>
+
+      <form method="post" class="form-grid">
+        {% csrf_token %}
+        <div class="form-field">
+          <label for="source_webhook_url">Source Webhook URL *</label>
+          <input type="url" id="source_webhook_url" name="source_webhook_url" required>
+        </div>
+        <div class="form-field">
+          <label for="destination">Destination Webhook URL *</label>
+          <input type="url" id="destination" name="destination" required>
+        </div>
+        <div class="form-field">
+          <label for="source_note">Source Name (note)</label>
+          <input type="text" id="source_note" name="source_note" placeholder="Optional label for this source">
+        </div>
+        <div class="form-field">
+          <label for="destination_note">Destination Name (note)</label>
+          <input type="text" id="destination_note" name="destination_note" placeholder="Optional label for this destination">
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Add Mapping</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="section-card">
+      <div class="section-header">
+        <h2>Current Mappings</h2>
+      </div>
+
+      {% if mappings %}
+      <div class="mappings-grid">
+        {% for mapping in mappings %}
+        <div class="mapping-card" data-id="{{ mapping.id }}">
+          <div class="mapping-header">
+            <div class="mapping-title">
+              <strong>{{ mapping.source_channel_name|default:mapping.source_webhook_url|default:mapping.source_channel_id }}</strong>
+            </div>
+          </div>
+          <div class="mapping-stats">
+            <span class="stat-item">→ {{ mapping.destination_name|default:mapping.destination }}</span>
+            <span class="stat-item">Webhook</span>
+            {% if mapping.source_webhook_id %}
+            <span class="stat-item">Source ID: {{ mapping.source_webhook_id }}</span>
+            {% endif %}
+          </div>
+          <div class="mapping-actions">
+              <form method="post" action="{% url 'relay:repeater_mapping_delete' instance.id mapping.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-danger">Delete</button>
+              </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <p>📭 No repeater mappings yet</p>
+        <p style="color: var(--muted);">Add a mapping to start repeating webhook messages</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

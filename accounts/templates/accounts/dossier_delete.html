@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Delete Dossier{% endblock %}
+
+{% block content %}
+  <style>
+    .delete-confirm {
+      max-width: 500px;
+      margin: 2rem auto;
+    }
+
+    .delete-message {
+      background: rgba(239, 51, 51, 0.15);
+      border: 1px solid rgba(239, 51, 51, 0.4);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .delete-message h2 {
+      margin: 0 0 1rem 0;
+      color: #ff7f7f;
+    }
+
+    .delete-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s ease;
+    }
+
+    .btn-danger {
+      background: #ef3333;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #d92020;
+    }
+
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--accent);
+      color: #0b0d12;
+    }
+  </style>
+
+  <div class="delete-confirm">
+    <div class="delete-message">
+      <h2>⚠️ Delete Dossier</h2>
+      <p>Are you sure you want to permanently delete this dossier?</p>
+      <p><strong>{{ dossier.name }}</strong></p>
+      <p style="color: var(--muted); font-size: 0.9rem;">This action cannot be undone.</p>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="delete-actions">
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a href="{% url 'dossiers_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

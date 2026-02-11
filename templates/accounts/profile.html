@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+  <style>
+    .profile-header h1 {
+      margin: 0 0 0.35rem;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.8rem;
+    }
+
+    .profile-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .profile-sections {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .profile-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .profile-card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    .profile-card p {
+      margin: 0 0 0.75rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .profile-card .meta {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 0.4rem;
+    }
+
+    .profile-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .link-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      color: #0b0d12;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .link-button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .link-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(114, 137, 218, 0.3);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .badge {
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(114, 137, 218, 0.2);
+      color: #b0c4ff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid rgba(114, 137, 218, 0.35);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.9rem 1rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .toggle-label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .toggle-label span {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .toggle-label small {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .toggle {
+      position: relative;
+      width: 52px;
+      height: 28px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #3a3d44;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+      box-shadow: inset 0 0 0 1px rgba(114, 137, 218, 0.2);
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      top: 3px;
+      background: #d9dce1;
+      border-radius: 50%;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      box-shadow: 0 0 0 1px rgba(114, 137, 218, 0.4);
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(24px);
+      background: #0b0d12;
+    }
+
+    .toggle-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 0.8rem;
+    }
+  </style>
+
+  <div class="profile-header">
+    <h1>Profile</h1>
+    <p>Manage your account and integrations.</p>
+  </div>
+
+  <div class="profile-sections">
+    <div class="profile-card">
+      <div class="card-header">
+        <h2>Discord</h2>
+        {% if user.discord_profile %}
+          <span class="badge">Connected</span>
+        {% else %}
+          <span class="badge" style="background: rgba(240, 71, 71, 0.2); color: #f04747; border-color: rgba(240, 71, 71, 0.35);">Not Connected</span>
+        {% endif %}
+      </div>
+      {% if user.discord_profile %}
+        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; padding: 0.75rem; background: var(--panel-2); border-radius: 8px;">
+          <img src="{{ user.discord_profile.get_avatar_url }}" 
+               alt="Discord Avatar" 
+               style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent);">
+          <div>
+            <div style="font-weight: 600;">
+              {{ user.discord_profile.discord_username }}{% if user.discord_profile.discord_discriminator %}#{{ user.discord_profile.discord_discriminator }}{% endif %}
+            </div>
+            <div style="color: var(--muted); font-size: 0.85rem;">ID: {{ user.discord_profile.discord_id }}</div>
+          </div>
+        </div>
+        <p>Your Discord account is linked. Profile picture displayed in navbar.</p>
+        <div class="profile-actions">
+          <form method="post" action="{% url 'accounts:discord_disconnect' %}" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="link-button secondary">Disconnect Discord</button>
+          </form>
+        </div>
+      {% else %}
+        <p>Connect your Discord account to display your profile picture.</p>
+        <div class="profile-actions">
+          <a href="{% url 'accounts:discord_connect' %}" class="link-button">Connect Discord</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="profile-card">
+      <div class="card-header">
+        <h2>Two-Factor Auth</h2>
+        {% if two_factor_enabled %}
+          <span class="badge">Enabled</span>
+        {% else %}
+          <span class="badge" style="background: rgba(240, 71, 71, 0.2); color: #f04747; border-color: rgba(240, 71, 71, 0.35);">Disabled</span>
+        {% endif %}
+      </div>
+      {% if two_factor_enabled %}
+        <p>2FA is enabled for your account. You will be asked for a code at login.</p>
+        <div class="profile-actions">
+          <a href="{% url 'accounts:two_factor_disable' %}" class="link-button secondary">Disable 2FA</a>
+        </div>
+      {% else %}
+        <p>Secure your account with Google Authenticator.</p>
+        <div class="profile-actions">
+          <a href="{% url 'accounts:two_factor_setup' %}" class="link-button">Enable 2FA</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="profile-card">
+      <div class="card-header">
+        <h2>AniList</h2>
+        <span class="badge">Connected</span>
+      </div>
+      <p>Connect your AniList account and manage your lists.</p>
+      <div class="profile-actions">
+        {% if has_oauth %}
+          <form method="post" action="{% url 'anilist_disconnect' %}" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="link-button secondary">Disconnect</button>
+          </form>
+        {% else %}
+          <form method="get" action="{% url 'anilist_connect' %}" style="margin: 0;">
+            <button type="submit" class="link-button">Connect AniList</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="profile-card">
+      <div class="card-header">
+        <h2>Content</h2>
+        <span class="badge">Preferences</span>
+      </div>
+      <p>Control sensitive content visibility.</p>
+      <form method="post" style="margin: 0;">
+        {% csrf_token %}
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <span>Allow NSFW</span>
+            <small>Show 18+ anime and enable Doujinshi access.</small>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" name="allow_nsfw" {% if allow_nsfw %}checked{% endif %}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-actions">
+          <button type="submit" class="link-button">Save preferences</button>
+        </div>
+      </form>
+    </div>
+
+    {% if user.is_superuser %}
+      <div class="profile-card">
+        <div class="card-header">
+          <h2>Admin</h2>
+          <span class="badge">Access</span>
+        </div>
+        <p>Control who can create new accounts.</p>
+        <form method="post" style="margin: 0;">
+          {% csrf_token %}
+          <input type="hidden" name="allow_registration" value="off">
+          <div class="toggle-row">
+            <div class="toggle-label">
+              <span>Allow Registration</span>
+              <small>Disable to prevent new signups.</small>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" name="allow_registration" value="on" {% if allow_registration %}checked{% endif %}>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="toggle-actions">
+            <button type="submit" class="link-button">Save admin settings</button>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+
+    <div class="profile-card">
+      <div class="card-header">
+        <h2>Security</h2>
+        <span class="badge">Account</span>
+      </div>
+      <p>Update your password anytime.</p>
+      <div class="profile-actions">
+        <a class="link-button" href="/accounts/password/change/">Change password</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}

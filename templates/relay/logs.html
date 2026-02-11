@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Logs - {{ instance.name }}{% endblock %}
+
+{% block content %}
+<div class="relay-container">
+  <div class="detail-header">
+    <div class="header-content">
+      <a href="{% url 'relay:detail' instance.id %}" class="back-link">← Back to Instance</a>
+      <h1>{{ instance.name }}</h1>
+      <p class="header-subtitle">Activity Logs</p>
+    </div>
+    <div class="header-actions">
+      <a href="{% url 'relay:detail' instance.id %}" class="btn-secondary">← Back</a>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="section-card">
+    <form method="get" class="filters-form">
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label for="level">Log Level:</label>
+          <select id="level" name="level">
+            <option value="">All Levels</option>
+            {% for code, label in log_levels %}
+            <option value="{{ code }}" {% if level_filter == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button type="submit" class="btn-primary">Apply Filter</button>
+          <a href="{% url 'relay:logs' instance.id %}" class="btn-secondary">Clear</a>
+          {% if page_obj.paginator.num_pages > 1 %}
+          <div class="pager" role="navigation" aria-label="Pagination">
+            {% if page_obj.has_previous %}
+            <a class="pager-btn" href="?page={{ page_obj.previous_page_number }}{% if level_filter %}&level={{ level_filter }}{% endif %}" aria-label="Go to previous page">Prev</a>
+            {% else %}
+            <span class="pager-btn is-disabled" aria-disabled="true">Prev</span>
+            {% endif %}
+            <span class="pager-info" aria-current="page">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+            <a class="pager-btn" href="?page={{ page_obj.next_page_number }}{% if level_filter %}&level={{ level_filter }}{% endif %}" aria-label="Go to next page">Next</a>
+            {% else %}
+            <span class="pager-btn is-disabled" aria-disabled="true">Next</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Logs Display -->
+  <div class="section-card">
+    <div class="section-header">
+      <h2>Recent Activity</h2>
+      <span style="color: var(--muted); font-size: 0.9rem;">{{ page_obj.paginator.count }} total entries</span>
+    </div>
+
+    {% if page_obj %}
+    <div class="activity-log">
+      {% for log in page_obj %}
+      <div class="log-entry log-{{ log.level|lower }}">
+        <div class="log-icon">
+          {% if log.level|lower == 'error' %}❌{% elif log.level|lower == 'warning' %}⚠️{% elif log.level|lower == 'info' %}ℹ️{% elif log.level|lower == 'debug' %}🐛{% else %}📝{% endif %}
+        </div>
+        <div class="log-details">
+          <div class="log-header">
+            <span class="log-level-badge">{{ log.get_level_display }}</span>
+            <span class="log-time">{{ log.created_at|date:"M d, Y H:i:s" }}</span>
+          </div>
+          <div class="log-message">{{ log.message }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>📭 No logs found</p>
+      <p style="color: var(--muted);">No activity logs available yet</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  .relay-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-content h1 {
+    margin: 0.5rem 0 0.25rem 0;
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, #7289da, #5865f2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .header-subtitle {
+    margin: 0.5rem 0 0 0;
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    transition: all 0.2s;
+  }
+
+  .back-link:hover {
+    gap: 1rem;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .section-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    transition: all 0.3s;
+  }
+
+  .section-card:hover {
+    border-color: rgba(114, 137, 218, 0.2);
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+  }
+
+  .section-header h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    color: var(--text);
+  }
+
+  .filters-form {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .filters-grid {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) auto;
+    gap: 1rem;
+    align-items: end;
+    width: 100%;
+  }
+
+  .filter-group {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .filter-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .filter-group input,
+  .filter-group select {
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+
+  .filter-group input:focus,
+  .filter-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(114, 137, 218, 0.1);
+  }
+
+  .filter-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pager-btn {
+    padding: 6px 12px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+
+  .pager-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .pager-btn.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .pager-info {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .activity-log {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .log-entry {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--border);
+    border-radius: 8px;
+    border-left: 4px solid var(--border);
+    transition: all 0.2s;
+  }
+
+  .log-entry .log-icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .log-entry.log-error {
+    border-left-color: #f04747;
+    background: rgba(240, 71, 71, 0.05);
+  }
+
+  .log-entry.log-warning {
+    border-left-color: #faa61a;
+    background: rgba(250, 166, 26, 0.05);
+  }
+
+  .log-entry.log-info {
+    border-left-color: #7289da;
+    background: rgba(114, 137, 218, 0.05);
+  }
+
+  .log-entry.log-debug {
+    border-left-color: #888;
+    background: rgba(136, 136, 136, 0.05);
+  }
+
+  .log-details {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .log-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .log-level-badge {
+    background: var(--accent);
+    color: #0b0d12;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .log-time {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .log-message {
+    color: var(--text);
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty-state p {
+    margin: 0.5rem 0;
+  }
+
+  .empty-state p:first-child {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .btn-primary, .btn-secondary, .btn-secondary-sm {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0b0d12;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(114, 137, 218, 0.3);
+  }
+
+  .btn-secondary {
+    background: var(--border);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-secondary-sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 768px) {
+    .detail-header {
+      flex-direction: column;
+      border-bottom: none;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0;
+    }
+
+    .header-actions {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .filters-form {
+      flex-direction: column;
+    }
+
+    .filter-group {
+      width: 100%;
+    }
+
+    .filters-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .filter-actions {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      white-space: normal;
+    }
+
+    .filter-actions button {
+      flex: 1;
+    }
+  }
+</style>
+<script>
+  document.addEventListener('keydown', function(e) {
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+
+    const pager = document.querySelector('.pager');
+    if (!pager) return;
+
+    const links = pager.querySelectorAll('a.pager-btn');
+    if (!links.length) return;
+
+    const prevBtn = links[0];
+    const nextBtn = links[links.length - 1];
+
+    if (e.key === 'ArrowLeft' && prevBtn) {
+      if (window.ajaxNavigate) {
+        window.ajaxNavigate(prevBtn.href);
+      } else {
+        window.location.href = prevBtn.href;
+      }
+    } else if (e.key === 'ArrowRight' && nextBtn) {
+      if (window.ajaxNavigate) {
+        window.ajaxNavigate(nextBtn.href);
+      } else {
+        window.location.href = nextBtn.href;
+      }
+    }
+  });
+</script>
+{% endblock %}

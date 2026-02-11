@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Create Dossier{% endblock %}
+
+{% block content %}
+  <style>
+    .create-dossier {
+      max-width: 600px;
+    }
+
+    .create-header {
+      margin-bottom: 2rem;
+    }
+
+    .create-header h1 {
+      margin: 0 0 0.5rem 0;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .create-form {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .form-group textarea {
+      min-height: 200px;
+      resize: vertical;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-start;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: #43b581;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #3ca374;
+    }
+
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--accent);
+      color: #0b0d12;
+    }
+  </style>
+
+  <div class="create-dossier">
+    <div class="create-header">
+      <h1>Create New Dossier</h1>
+      <p style="margin: 0; color: var(--muted);">Add a new intelligence dossier with notes and tags.</p>
+    </div>
+
+    <form method="post" class="create-form">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="name">Dossier Name *</label>
+        <input type="text" name="name" id="name" required placeholder="Enter dossier name">
+      </div>
+
+      <div class="form-group">
+        <label for="notes">Notes</label>
+        <textarea name="notes" id="notes" placeholder="Add initial notes..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="tags">Tags</label>
+        <input type="text" name="tags" id="tags" placeholder="Comma-separated tags (e.g., VIP, Active, Suspicious)">
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create Dossier</button>
+        <a href="{% url 'dossiers_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,638 @@
+{% extends "base.html" %}
+{% block title %}Mumble Hashes{% endblock %}
+{% load hash_filters %}
+
+{% block content %}
+  <style>
+    .mumble-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .mumble-header-left h1 {
+      margin: 0;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .mumble-header-left p {
+      margin: 0.25rem 0 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .mumble-header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      font-family: "Inter", "Segoe UI Symbol", "Noto Sans Symbols", sans-serif;
+      font-variant-emoji: text;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.upload {
+      background: #43b581;
+      color: white;
+      border-color: #43b581;
+    }
+
+    .icon-btn.upload:hover {
+      background: #3ca374;
+      border-color: #3ca374;
+      color: white;
+    }
+
+    .icon-btn.download {
+      background: #7289da;
+      color: white;
+      border-color: #7289da;
+    }
+
+    .icon-btn.download:hover {
+      background: #5f73bc;
+      border-color: #5f73bc;
+      color: white;
+    }
+
+    .icon-btn.export {
+      background: #faa61a;
+      color: white;
+      border-color: #faa61a;
+    }
+
+    .icon-btn.export:hover {
+      background: #e89512;
+      border-color: #e89512;
+      color: white;
+    }
+
+    .stats-inline {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 0 0.5rem;
+    }
+
+    .stats-inline span {
+      white-space: nowrap;
+    }
+
+    .stats-inline strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .pager {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .pager-btn {
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #0b0d12;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .pager-btn:hover:not([style*="opacity: 0.4"]) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(114, 137, 218, 0.3);
+    }
+
+    .pager-info {
+      font-size: 0.75rem;
+      color: var(--muted);
+      min-width: 100px;
+      text-align: center;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.7);
+    }
+
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background-color: var(--panel);
+      padding: 2rem;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      color: var(--text);
+    }
+
+    .btn-primary {
+      padding: 10px 20px;
+      background: #43b581;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: #3ca374;
+    }
+
+    .btn-secondary {
+      background: #7289da;
+    }
+
+    .btn-secondary:hover {
+      background: #5f73bc;
+    }
+
+    .upload-section {
+      display: none;
+    }
+
+    .upload-section h2 {
+      margin: 0 0 0.75rem 0;
+      font-size: 1rem;
+    }
+
+    .upload-form {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .file-input-wrapper {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .file-input {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .alert {
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .alert-success {
+      background: rgba(67, 181, 129, 0.15);
+      color: #43b581;
+      border: 1px solid rgba(67, 181, 129, 0.4);
+    }
+
+    .alert-error {
+      background: rgba(239, 51, 51, 0.15);
+      color: #ff7f7f;
+      border: 1px solid rgba(239, 51, 51, 0.4);
+    }
+
+    .search-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .stats-row {
+      display: none;
+    }
+
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hash-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .hash-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.2s;
+    }
+
+    .hash-card:hover {
+      border-color: rgba(114, 137, 218, 0.6);
+      box-shadow: 0 4px 12px rgba(114, 137, 218, 0.1);
+    }
+
+    .hash-value {
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      color: #43b581;
+      margin-bottom: 1rem;
+      word-break: break-all;
+    }
+
+    .names-header {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .names-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .name-item {
+      padding: 0.5rem 0.75rem;
+      background: var(--bg);
+      border-radius: 6px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .name-item::before {
+      content: "◆";
+      color: #7289da;
+      font-size: 0.7rem;
+    }
+
+    .name-count {
+      background: rgba(114, 137, 218, 0.2);
+      color: #7289da;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .source-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      background: rgba(67, 181, 129, 0.2);
+      color: #43b581;
+      border: 1px solid rgba(67, 181, 129, 0.4);
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-left: 0.5rem;
+    }
+
+    .hash-header-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+    }
+
+    .loading {
+      display: none;
+      padding: 1rem;
+      background: rgba(114, 137, 218, 0.15);
+      border: 1px solid rgba(114, 137, 218, 0.4);
+      border-radius: 8px;
+      margin-top: 1rem;
+      text-align: center;
+      color: #7289da;
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(114, 137, 218, 0.3);
+      border-radius: 50%;
+      border-top-color: #7289da;
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+
+  <div class="mumble-header">
+    <div class="mumble-header-left">
+      <h1>Mumble Hash Manager</h1>
+      <p>Upload and manage Mumble certificate hash mappings.</p>
+    </div>
+    <div class="mumble-header-right">
+      <div class="stats-inline">
+        <span><strong>{{ total_hashes }}</strong> hashes</span>
+        <span><strong>{{ total_mappings }}</strong> mappings</span>
+      </div>
+      <button class="icon-btn upload" title="Upload JSON" onclick="openUploadModal()">▴</button>
+      <a href="{% url 'download_certlog' %}" class="icon-btn download" title="Download certlog.dll">▾</a>
+      {% if total_hashes > 0 %}
+        <a href="{% url 'export_hashes_json' %}{% if search_query %}?q={{ search_query }}{% endif %}" class="icon-btn export" title="Export {% if search_query %}Search Results{% else %}All Hashes{% endif %}">◆</a>
+      {% endif %}
+      <div class="pager">
+        {% if has_prev %}
+          <a class="pager-btn" href="?page={{ prev_page }}{% if search_query %}&q={{ search_query }}{% endif %}">Prev</a>
+        {% else %}
+          <span class="pager-btn" style="opacity: 0.4; pointer-events: none;">Prev</span>
+        {% endif %}
+        <span class="pager-info">Page {{ current_page }} / {{ last_page }}</span>
+        {% if has_next %}
+          <a class="pager-btn" href="?page={{ next_page }}{% if search_query %}&q={{ search_query }}{% endif %}">Next</a>
+        {% else %}
+          <span class="pager-btn" style="opacity: 0.4; pointer-events: none;">Next</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Upload Hash Mappings</h2>
+        <button class="close-btn" onclick="closeUploadModal()">&times;</button>
+      </div>
+      
+      {% if upload_success %}
+        <div class="alert alert-success">✓ {{ upload_success }}</div>
+      {% endif %}
+
+      {% if upload_error %}
+        <div class="alert alert-error">✗ {{ upload_error }}</div>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data" class="upload-form" id="uploadForm">
+        {% csrf_token %}
+        <div class="file-input-wrapper">
+          <input type="file" name="json_file" accept=".json" class="file-input" required id="fileInput">
+          <input type="text" name="import_source" placeholder="Import tag (e.g., INIT, Historical)" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; min-width: 200px;">
+          <button type="submit" class="btn-primary" id="uploadBtn">Upload & Import</button>
+        </div>
+        <div class="loading" id="loadingIndicator">
+          <span class="spinner"></span> Processing large file... This may take a moment.
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function openUploadModal() {
+      document.getElementById('uploadModal').classList.add('active');
+    }
+
+    function closeUploadModal() {
+      document.getElementById('uploadModal').classList.remove('active');
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('uploadModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeUploadModal();
+      }
+    });
+
+    // Auto-open modal if there's an upload error or success message
+    {% if upload_success or upload_error %}
+    window.addEventListener('DOMContentLoaded', function() {
+      openUploadModal();
+    });
+    {% endif %}
+
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+      const fileInput = document.getElementById('fileInput');
+      const loadingIndicator = document.getElementById('loadingIndicator');
+      const uploadBtn = document.getElementById('uploadBtn');
+      
+      if (fileInput.files.length > 0) {
+        loadingIndicator.classList.add('active');
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = 'Uploading...';
+      }
+    });
+
+    // Keyboard navigation for pagination
+    document.addEventListener('keydown', function(e) {
+      // Don't trigger if user is typing in an input field or modal is open
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (document.getElementById('uploadModal').classList.contains('active')) return;
+      
+      {% if has_prev %}
+      if (e.key === 'ArrowLeft') {
+        const url = '?page={{ prev_page }}{% if search_query %}&q={{ search_query }}{% endif %}';
+        if (window.ajaxNavigate) {
+          window.ajaxNavigate(url);
+        } else {
+          window.location.href = url;
+        }
+      }
+      {% endif %}
+      
+      {% if has_next %}
+      if (e.key === 'ArrowRight') {
+        const url = '?page={{ next_page }}{% if search_query %}&q={{ search_query }}{% endif %}';
+        if (window.ajaxNavigate) {
+          window.ajaxNavigate(url);
+        } else {
+          window.location.href = url;
+        }
+      }
+      {% endif %}
+    });
+  </script>
+
+  <div class="search-box">
+    <form method="get">
+      <input type="text" name="q" class="search-input" placeholder="Search hashes or display names..." value="{{ search_query }}">
+    </form>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Total Hashes</div>
+      <div class="stat-value">{{ total_hashes }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Total Mappings</div>
+      <div class="stat-value">{{ total_mappings }}</div>
+    </div>
+    {% if showing_search %}
+      <div class="stat-box">
+        <div class="stat-label">Search Results</div>
+        <div class="stat-value">{{ all_hashes|length }}</div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if all_hashes %}
+    <div class="hash-grid">
+      {% for hash, names in all_hashes.items %}
+        <div class="hash-card">
+          <div class="hash-header-row">
+            <div class="hash-value">{{ hash }}</div>
+            {% with source=hash_sources|get_item:hash %}
+              {% if source %}
+                {% for tag in source|split:"," %}
+                  <span class="source-badge">{{ tag }}</span>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+          </div>
+          <div class="names-header">
+            Display Names <span class="name-count">{{ names|length }}</span>
+          </div>
+          <div class="names-list">
+            {% for name in names %}
+              <div class="name-item">{{ name }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    
+  {% else %}
+    <div class="no-data">
+      {% if showing_search %}
+        No results found for "{{ search_query }}"
+      {% else %}
+        No hash mappings uploaded yet. Upload a JSON file to get started.
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

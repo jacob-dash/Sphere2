@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Hash Compare{% endblock %}
+
+{% block content %}
+  <style>
+    .hash-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hash-header h1 {
+      margin: 0;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .compare-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .compare-form {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .compare-form label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .compare-textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+
+    .compare-type-group {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .compare-type-group label {
+      margin: 0;
+      font-weight: normal;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .btn-compare {
+      padding: 0.75rem 1.5rem;
+      background: #7289da;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .btn-compare:hover {
+      background: #5f73bc;
+    }
+
+    .results-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .result-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .result-query {
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #43b581;
+      word-break: break-all;
+    }
+
+    .result-count {
+      background: rgba(114, 137, 218, 0.2);
+      color: #7289da;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .result-matches {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .match-item {
+      padding: 0.5rem;
+      background: var(--bg);
+      border-radius: 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+    }
+
+    .no-matches {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .quick-links {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .quick-link {
+      padding: 0.5rem 1rem;
+      background: rgba(114, 137, 218, 0.15);
+      color: #7289da;
+      border: 1px solid rgba(114, 137, 218, 0.4);
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .quick-link:hover {
+      background: rgba(114, 137, 218, 0.25);
+    }
+
+    .help-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+  </style>
+
+  <div class="hash-header">
+    <div>
+      <h1>Hash Compare</h1>
+      <p style="margin: 0; color: var(--muted); font-size: 0.85rem;">Compare multiple hashes or names at once.</p>
+    </div>
+  </div>
+
+  <div class="quick-links">
+    <a href="{% url 'hash_lookup' %}" class="quick-link">🔍 Lookup</a>
+    <a href="{% url 'hash_compare' %}" class="quick-link">⚖️ Compare</a>
+  </div>
+
+  <div class="compare-box">
+    <form method="post" class="compare-form">
+      {% csrf_token %}
+      <div>
+        <label>Enter items to compare (one per line or comma-separated)</label>
+        <textarea name="input_text" class="compare-textarea" placeholder="Enter hashes or display names here...">{{ input_text }}</textarea>
+        <div class="help-text">Example: 0123456789abcdef0123456789abcdef01234567</div>
+      </div>
+      <div>
+        <label>Compare Type</label>
+        <div class="compare-type-group">
+          <label>
+            <input type="radio" name="compare_type" value="hash" {% if compare_type == "hash" %}checked{% endif %}>
+            Find names for hashes
+          </label>
+          <label>
+            <input type="radio" name="compare_type" value="name" {% if compare_type == "name" %}checked{% endif %}>
+            Find hashes for names
+          </label>
+        </div>
+      </div>
+      <div>
+        <button type="submit" class="btn-compare">Compare</button>
+      </div>
+    </form>
+  </div>
+
+  {% if results %}
+    <div class="results-grid">
+      {% for item, matches in results.items %}
+        <div class="result-card">
+          <div class="result-header">
+            <div class="result-query">{{ item }}</div>
+            <div class="result-count">{{ matches|length }} match{{ matches|length|pluralize:"es" }}</div>
+          </div>
+          <div class="result-matches">
+            {% if matches %}
+              {% for match in matches %}
+                <div class="match-item">{{ match }}</div>
+              {% endfor %}
+            {% else %}
+              <div class="no-matches">No matches found</div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

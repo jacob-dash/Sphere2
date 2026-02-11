@@ -1,0 +1,564 @@
+{% extends "base.html" %}
+{% block title %}Dossiers{% endblock %}
+
+{% block content %}
+  <style>
+    .dossiers-container {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 2rem;
+    }
+
+    .dossiers-sidebar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      height: fit-content;
+    }
+
+    .sidebar-section h3 {
+      margin: 0 0 1rem 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .tag-btn {
+      padding: 0.5rem 0.75rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .tag-btn:hover, .tag-btn.active {
+      background: var(--accent);
+      color: #0b0d12;
+      border-color: var(--accent);
+    }
+
+    .dossiers-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .dossiers-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .dossiers-header h1 {
+      margin: 0 0 0.25rem 0;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .dossiers-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .btn-new {
+      padding: 10px 20px;
+      background: #43b581;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background 0.2s ease;
+    }
+
+    .btn-new:hover {
+      background: #3ca374;
+    }
+
+    .search-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-form input {
+      flex: 1;
+      min-width: 200px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .dossiers-list {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .dossier-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .dossier-card:hover {
+      border-color: rgba(114, 137, 218, 0.6);
+      box-shadow: 0 4px 12px rgba(114, 137, 218, 0.1);
+    }
+
+    .dossier-card h3 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    .dossier-meta {
+      display: flex;
+      gap: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .dossier-notes {
+      color: var(--text);
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .dossier-tags {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tag-badge {
+      background: rgba(114, 137, 218, 0.2);
+      color: var(--accent);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .pagination {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .pagination a, .pagination span {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      text-decoration: none;
+      color: var(--text);
+      transition: all 0.2s ease;
+    }
+
+    .pagination a:hover {
+      background: var(--accent);
+      color: #0b0d12;
+      border-color: var(--accent);
+    }
+
+    .pagination .current {
+      background: var(--accent);
+      color: #0b0d12;
+      border-color: var(--accent);
+    }
+
+    .no-dossiers {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.7);
+    }
+
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background-color: var(--panel);
+      padding: 2rem;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 700px;
+      border: 1px solid var(--border);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      color: var(--text);
+    }
+
+    .modal-meta {
+      display: flex;
+      gap: 2rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .modal-form {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .form-group textarea {
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      min-height: 200px;
+      resize: vertical;
+    }
+
+    .form-group input {
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-start;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s ease;
+    }
+
+    .btn-save {
+      background: #43b581;
+      color: white;
+    }
+
+    .btn-save:hover {
+      background: #3ca374;
+    }
+
+    .btn-delete {
+      background: #ef3333;
+      color: white;
+    }
+
+    .btn-delete:hover {
+      background: #d92020;
+    }
+
+    @media (max-width: 768px) {
+      .dossiers-container {
+        grid-template-columns: 1fr;
+      }
+
+      .dossiers-sidebar {
+        display: none;
+      }
+    }
+  </style>
+
+  <div class="dossiers-container">
+    <div class="dossiers-sidebar">
+      <div class="sidebar-section">
+        <h3>Filter by Tag</h3>
+        <div class="tag-list">
+          <a href="{% url 'dossiers_list' %}" class="tag-btn {% if not tag_filter %}active{% endif %}">All</a>
+          {% for tag in all_tags %}
+            <a href="?tag={{ tag }}" class="tag-btn {% if tag_filter == tag %}active{% endif %}">{{ tag }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="dossiers-main">
+      <div class="dossiers-header">
+        <div>
+          <h1>Dossiers</h1>
+          <p>Intelligence dossiers with notes, tags, and tracking.</p>
+        </div>
+        <a href="{% url 'create_dossier' %}" class="btn-new">✚ New Dossier</a>
+      </div>
+
+      <form method="get" class="search-form">
+        <input type="text" name="q" placeholder="Search dossiers..." value="{{ search_query }}">
+      </form>
+
+      {% if dossiers %}
+        <div class="dossiers-list">
+          {% for dossier in dossiers %}
+            <div class="dossier-card" onclick="openDossierModal({{ dossier.id }})">
+              <h3>{{ dossier.name }}</h3>
+              <div class="dossier-meta">
+                <span>📅 Created: {{ dossier.created_at|date:"M d, Y" }}</span>
+                <span>✏️ Updated: {{ dossier.updated_at|date:"M d, Y H:i" }}</span>
+              </div>
+              {% if dossier.notes %}
+                <div class="dossier-notes">{{ dossier.notes }}</div>
+              {% endif %}
+              {% if dossier.get_tags_list %}
+                <div class="dossier-tags">
+                  {% for tag in dossier.get_tags_list %}
+                    <span class="tag-badge">{{ tag }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+          <div class="pagination">
+            {% if page_obj.has_previous %}
+              <a href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}{% if tag_filter %}&tag={{ tag_filter }}{% endif %}">First</a>
+              <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if tag_filter %}&tag={{ tag_filter }}{% endif %}">Prev</a>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+              {% if page_obj.number == num %}
+                <span class="current">{{ num }}</span>
+              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <a href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}{% if tag_filter %}&tag={{ tag_filter }}{% endif %}">{{ num }}</a>
+              {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if tag_filter %}&tag={{ tag_filter }}{% endif %}">Next</a>
+              <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}{% if tag_filter %}&tag={{ tag_filter }}{% endif %}">Last</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="no-dossiers">
+          {% if search_query or tag_filter %}
+            No dossiers found matching your search.
+          {% else %}
+            No dossiers yet. <a href="{% url 'create_dossier' %}" style="color: var(--accent);">Create one</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Dossier Modal -->
+  <div id="dossierModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle"></h2>
+        <button class="close-btn" onclick="closeDossierModal()">&times;</button>
+      </div>
+
+      <div class="modal-meta">
+        <span>📅 Created: <span id="modalCreated"></span></span>
+        <span>✏️ Updated: <span id="modalUpdated"></span></span>
+      </div>
+
+      <form class="modal-form" id="dossierForm" onsubmit="saveDossier(event)">
+        {% csrf_token %}
+        <input type="hidden" id="dossierIdInput" value="">
+
+        <div class="form-group">
+          <label for="modalNotes">Notes</label>
+          <textarea name="notes" id="modalNotes" placeholder="Add notes..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="modalTags">Tags</label>
+          <input type="text" name="tags" id="modalTags" placeholder="Comma-separated tags (e.g., VIP, Active, Suspicious)">
+          <div id="tagsList" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-save">Save Changes</button>
+          <button type="button" class="btn btn-delete" onclick="deleteDossierModal()">Delete</button>
+          <button type="button" class="btn" style="background: var(--panel-2); border: 1px solid var(--border);" onclick="closeDossierModal()">Close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function openDossierModal(dossierId) {
+      fetch(`/dossiers/${dossierId}/`)
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('dossierIdInput').value = data.id;
+          document.getElementById('modalTitle').textContent = data.name;
+          document.getElementById('modalCreated').textContent = data.created_at;
+          document.getElementById('modalUpdated').textContent = data.updated_at;
+          document.getElementById('modalNotes').value = data.notes;
+          document.getElementById('modalTags').value = data.tags_str;
+
+          let tagsList = document.getElementById('tagsList');
+          tagsList.innerHTML = '';
+          data.tags.forEach(tag => {
+            let badge = document.createElement('span');
+            badge.className = 'tag-badge';
+            badge.textContent = tag;
+            tagsList.appendChild(badge);
+          });
+
+          document.getElementById('dossierModal').classList.add('active');
+        });
+    }
+
+    function closeDossierModal() {
+      document.getElementById('dossierModal').classList.remove('active');
+    }
+
+    function saveDossier(e) {
+      e.preventDefault();
+      const dossierId = document.getElementById('dossierIdInput').value;
+      const notes = document.getElementById('modalNotes').value;
+      const tags = document.getElementById('modalTags').value;
+
+      const formData = new FormData();
+      formData.append('notes', notes);
+      formData.append('tags', tags);
+
+      fetch(`/dossiers/${dossierId}/save/`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        }
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById('modalUpdated').textContent = data.updated_at;
+          let tagsList = document.getElementById('tagsList');
+          tagsList.innerHTML = '';
+          data.tags.forEach(tag => {
+            let badge = document.createElement('span');
+            badge.className = 'tag-badge';
+            badge.textContent = tag;
+            tagsList.appendChild(badge);
+          });
+        }
+      });
+    }
+
+    function deleteDossierModal() {
+      if (confirm('Delete this dossier?')) {
+        const dossierId = document.getElementById('dossierIdInput').value;
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/dossiers/${dossierId}/delete/`;
+        form.innerHTML = '<input type="hidden" name="csrfmiddlewaretoken" value="' + document.querySelector('[name=csrfmiddlewaretoken]').value + '">';
+        document.body.appendChild(form);
+        form.submit();
+      }
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('dossierModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeDossierModal();
+      }
+    });
+  </script>
+{% endblock %}
+

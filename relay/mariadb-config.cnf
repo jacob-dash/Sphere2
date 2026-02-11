@@ -1,0 +1,48 @@
+[mysqld]
+# Performance tuning for relay system with high message volume
+
+# InnoDB settings
+innodb_buffer_pool_size = 2G
+innodb_log_file_size = 512M
+innodb_flush_log_at_trx_commit = 2
+innodb_flush_method = O_DIRECT
+innodb_file_per_table = 1
+
+# Connection settings
+max_connections = 500
+max_connect_errors = 1000000
+
+# Query cache (disabled in MariaDB 10.5+, but keeping for compatibility)
+query_cache_type = 0
+query_cache_size = 0
+
+# Table cache
+table_open_cache = 4000
+table_definition_cache = 2000
+
+# Thread settings
+thread_cache_size = 100
+
+# Binary logging (for replication/backups)
+log_bin = /var/log/mysql/mysql-bin.log
+expire_logs_days = 7
+max_binlog_size = 100M
+
+# Slow query log
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow-query.log
+long_query_time = 2
+
+# Character set
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+
+# Partitioning support
+innodb_file_format = Barracuda
+innodb_file_format_max = Barracuda
+innodb_large_prefix = 1
+
+# For handling large result sets
+max_allowed_packet = 64M
+tmp_table_size = 64M
+max_heap_table_size = 64M

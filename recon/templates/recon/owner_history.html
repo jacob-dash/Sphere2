@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Owner History - {{ owner_id }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-container {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        color: #e2e8f0;
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .owner-header {
+        background: rgba(30, 41, 59, 0.8);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 8px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .owner-id-display {
+        font-family: monospace;
+        font-size: 1.5rem;
+        color: #60a5fa;
+        word-break: break-all;
+        margin-bottom: 1rem;
+    }
+    
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+    
+    .stat-item {
+        background: rgba(15, 23, 42, 0.6);
+        padding: 1rem;
+        border-radius: 4px;
+        border-left: 3px solid #60a5fa;
+    }
+    
+    .stat-label {
+        font-size: 0.875rem;
+        color: #94a3b8;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 600;
+        color: #f1f5f9;
+    }
+    
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 2rem 0;
+    }
+    
+    .history-table thead {
+        background: rgba(15, 23, 42, 0.8);
+        border-bottom: 2px solid rgba(148, 163, 184, 0.2);
+    }
+    
+    .history-table th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: #94a3b8;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .history-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        color: #cbd5e1;
+    }
+    
+    .history-table tbody tr:hover {
+        background: rgba(30, 41, 59, 0.5);
+    }
+    
+    .ship-badge {
+        display: inline-block;
+        background: rgba(59, 130, 246, 0.2);
+        color: #60a5fa;
+        padding: 0.25rem 0.75rem;
+        border-radius: 4px;
+        font-size: 0.875rem;
+    }
+    
+    .system-badge {
+        display: inline-block;
+        background: rgba(34, 197, 94, 0.2);
+        color: #86efac;
+        padding: 0.25rem 0.75rem;
+        border-radius: 4px;
+        font-size: 0.875rem;
+    }
+    
+    .back-link {
+        display: inline-block;
+        color: #60a5fa;
+        text-decoration: none;
+        margin-bottom: 1rem;
+        transition: all 0.2s ease;
+    }
+    
+    .back-link:hover {
+        color: #93c5fd;
+        text-decoration: underline;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #64748b;
+        background: rgba(30, 41, 59, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <div class="container-xl" style="padding: 0 2rem;">
+        <a href="{% url 'recon:dashboard' %}" class="back-link">← Back to Dashboard</a>
+        
+        {% if is_enriched %}
+            <div class="owner-header">
+                <h1 style="margin: 0 0 0.5rem 0; font-size: 1.5rem;">🔍 Owner Profile</h1>
+                <div class="owner-id-display">{{ owner_id }}</div>
+                                <div>
+                                    <span style="font-size: 1.5rem; font-weight: 600; color: #60a5fa;">{{ owner_name }}</span>
+                                    {% if owner_type %}
+                                        <span style="background: rgba(59, 130, 246, 0.2); color: #60a5fa; padding: 0.25rem 0.75rem; border-radius: 4px; margin-left: 1rem; font-size: 0.875rem; font-weight: 600;">{{ owner_type }}</span>
+                                    {% endif %}
+                                </div>
+                
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <div class="stat-label">Ships Used</div>
+                        <div class="stat-value">{{ ship_types|length }}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Total Sightings</div>
+                        <div class="stat-value">{{ recent_sightings|length }}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Systems Visited</div>
+                        <div class="stat-value">{{ systems|length }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <h2 style="margin-bottom: 1rem; font-size: 1.5rem;">Ship History</h2>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Ship Type</th>
+                            <th>System</th>
+                            <th>Corp</th>
+                            <th>Alliance</th>
+                            <th>Sightings</th>
+                            <th>Last Seen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in history %}
+                            <tr>
+                                <td><span class="ship-badge">{{ entry.ship_type }}</span></td>
+                                <td><span class="system-badge">{{ entry.system }}</span></td>
+                                <td>{{ entry.corp_name|default:"—" }}</td>
+                                <td>{{ entry.alliance_name|default:"—" }}</td>
+                                <td>
+                                    <span style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; padding: 0.25rem 0.75rem; border-radius: 4px; font-size: 0.875rem;">
+                                        {{ entry.sight_count }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <time datetime="{{ entry.last_seen|date:'c' }}" title="{{ entry.last_seen }}">
+                                        {{ entry.last_seen|timesince }} ago
+                                    </time>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if recent_sightings %}
+                <div style="margin-top: 2rem;">
+                    <h2 style="margin-bottom: 1rem; font-size: 1.5rem;">Recent Sightings</h2>
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>System</th>
+                                <th>Ship</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sighting in recent_sightings %}
+                                <tr>
+                                    <td>
+                                        <span class="system-badge">{{ sighting.system.name }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="ship-badge">{{ sighting.ship_type }}</span>
+                                    </td>
+                                    <td>
+                                        <time datetime="{{ sighting.last_seen|date:'c' }}">
+                                            {{ sighting.last_seen|timesince }} ago
+                                        </time>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <div style="font-size: 2rem; margin-bottom: 1rem;">👻</div>
+                <p>No history found for owner: <code style="color: #60a5fa;">{{ owner_id }}</code></p>
+                <p style="margin-top: 1rem;">Try selecting a different owner from the dashboard.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Dossier Detail{% endblock %}
+
+{% block content %}
+  <style>
+    .dossier-detail {
+      max-width: 900px;
+    }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .detail-header h1 {
+      margin: 0;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .detail-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: #7289da;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5f73bc;
+    }
+
+    .btn-danger {
+      background: #ef3333;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #d92020;
+    }
+
+    .detail-meta {
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .detail-form {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .form-group textarea,
+    .form-group input {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    .form-group textarea {
+      min-height: 300px;
+      resize: vertical;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-start;
+    }
+
+    .tags-display {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    .tag-badge {
+      background: rgba(114, 137, 218, 0.2);
+      color: var(--accent);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+  </style>
+
+  <div class="dossier-detail">
+    <div class="detail-header">
+      <h1>{{ dossier.name }}</h1>
+      <div class="detail-actions">
+        <form method="post" action="{% url 'delete_dossier' dossier.id %}" style="display: inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger" onclick="return confirm('Delete this dossier?')">Delete</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="detail-meta">
+      <span>📅 Created: {{ dossier.created_at|date:"M d, Y H:i" }}</span>
+      <span>✏️ Last Updated: {{ dossier.updated_at|date:"M d, Y H:i" }}</span>
+    </div>
+
+    <form method="post" class="detail-form">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="notes">Notes</label>
+        <textarea name="notes" id="notes" placeholder="Add notes...">{{ dossier.notes }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="tags">Tags</label>
+        <input type="text" name="tags" id="tags" value="{{ dossier.tags }}" placeholder="Comma-separated tags (e.g., VIP, Active, Suspicious)">
+        {% if tags_list %}
+          <div class="tags-display">
+            {% for tag in tags_list %}
+              <span class="tag-badge">{{ tag }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{% url 'dossiers_list' %}" class="btn" style="background: var(--panel-2); border: 1px solid var(--border);">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

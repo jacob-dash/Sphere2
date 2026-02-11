@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: anime_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mariadb:
+    image: mariadb:11
+    container_name: anime_mariadb
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_change_me
+      MYSQL_DATABASE: anime_db
+      MYSQL_USER: anime_user
+      MYSQL_PASSWORD: anime_password_change_me
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  relay-client:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: anime_relay_client
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN}
+      API_BASE_URL: http://host.docker.internal:8000
+    depends_on:
+      - redis
+      - mariadb
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  mariadb_data:

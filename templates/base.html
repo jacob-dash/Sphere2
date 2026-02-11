@@ -1,0 +1,1280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Sphere{% endblock %}</title>
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        const dropdowns = document.querySelectorAll('.dropdown');
+        dropdowns.forEach(dropdown => {
+          const toggle = dropdown.querySelector('.dropdown-toggle');
+          const menu = dropdown.querySelector('.dropdown-menu');
+          
+          toggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            // Close other dropdowns
+            dropdowns.forEach(d => {
+              if (d !== dropdown) d.classList.remove('active');
+            });
+            dropdown.classList.toggle('active');
+          });
+          
+          // Prevent closing dropdown when clicking inside the menu (except links)
+          if (menu) {
+            menu.addEventListener('click', function(e) {
+              const link = e.target.closest('a');
+              if (!link) {
+                e.stopPropagation();
+              }
+            });
+          }
+        });
+        
+        document.addEventListener('click', function() {
+          dropdowns.forEach(d => d.classList.remove('active'));
+        });
+      });
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #36393f;
+        --panel: #2f3136;
+        --panel-2: #282c34;
+        --text: #dcddde;
+        --muted: #72767d;
+        --accent: #7289da;
+        --accent-2: #5865f2;
+        --border: #202225;
+        --shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        font-family: "Inter", system-ui, -apple-system, Segoe UI, sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      .container {
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 1.2rem 1.5rem 4rem;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        width: 100%;
+        background: linear-gradient(135deg, #2f3136 0%, #25272b 100%);
+        border-bottom: 2px solid rgba(114, 137, 218, 0.2);
+        backdrop-filter: blur(15px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      }
+
+      .topbar {
+        padding: 0.9rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 1.5rem;
+      }
+
+      .nav-left {
+        display: flex;
+        gap: 0.75rem;
+      }
+
+      .nav-right {
+        display: flex;
+        margin-left: auto;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      .dropdown {
+        position: relative;
+      }
+
+      .dropdown-toggle {
+        background: transparent;
+        border: none;
+        color: var(--text);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.65rem 0.85rem;
+        border-radius: 8px;
+        transition: all 0.25s cubic-bezier(0.4, 0.0, 0.2, 1);
+        font-weight: 600;
+        font-size: 0.95rem;
+        letter-spacing: 0.3px;
+      }
+
+      .dropdown-toggle:hover {
+        background: rgba(114, 137, 218, 0.1);
+        color: #b0c4ff;
+        box-shadow: 0 0 16px rgba(114, 137, 218, 0.2);
+        transform: translateY(-1px);
+      }
+
+      .dropdown.active .dropdown-toggle {
+        background: rgba(114, 137, 218, 0.15);
+        color: #e0e8ff;
+        box-shadow: 0 0 20px rgba(114, 137, 218, 0.3);
+      }
+
+      .profile-pic {
+        font-size: 1rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #b0c4ff;
+        letter-spacing: 0.5px;
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        min-height: 32px;
+      }
+
+      .profile-pic-img {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      .dropdown-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background: linear-gradient(180deg, rgba(30, 32, 37, 0.95) 0%, rgba(25, 27, 32, 0.95) 100%);
+        border: 1px solid rgba(114, 137, 218, 0.2);
+        border-radius: 12px;
+        margin-top: 0.7rem;
+        min-width: 180px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(114, 137, 218, 0.1);
+        display: block;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-6px);
+        transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+        z-index: 100;
+        backdrop-filter: blur(12px);
+        overflow: hidden;
+      }
+
+      .dropdown.active .dropdown-menu {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+
+      .dropdown-menu a {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.8rem 1.2rem;
+        color: var(--text);
+        text-decoration: none;
+        transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+        border: none;
+        background: none;
+        width: 100%;
+        text-align: left;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 0.9rem;
+        position: relative;
+      }
+
+      .dropdown-menu a::after {
+        content: attr(data-icon);
+        font-size: 0.95rem;
+        order: -1;
+        font-weight: bold;
+        color: #7289da;
+        transition: all 0.2s ease;
+      }
+
+      .dropdown-menu a::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: linear-gradient(180deg, #7289da, #5865f2);
+        border-radius: 0 2px 2px 0;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .dropdown-menu a:first-child {
+        border-radius: 11px 11px 0 0;
+      }
+
+      .dropdown-menu a:last-child {
+        border-radius: 0 0 11px 11px;
+      }
+
+      .dropdown-menu a:hover {
+        background: rgba(114, 137, 218, 0.12);
+        color: #b0c4ff;
+        padding-left: 1.5rem;
+      }
+
+      .dropdown-menu a:hover::after {
+        color: #b0c4ff;
+        transform: scale(1.1);
+      }
+
+      .dropdown-menu a:hover::before {
+        opacity: 1;
+      }
+      .dropdown-menu button[type="submit"] {
+        padding: 0.8rem 1.2rem !important;
+        color: var(--text) !important;
+        font-weight: 500 !important;
+        font-size: 0.9rem !important;
+        background: none !important;
+        border: none !important;
+        cursor: pointer !important;
+        width: 100% !important;
+        text-align: left !important;
+        font-family: inherit !important;
+        position: relative;
+        transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.75rem !important;
+        margin: 0 !important;
+        border-radius: 0 0 11px 11px;
+      }
+
+      .dropdown-menu button[type="submit"]::after {
+        content: '✕';
+        font-size: 0.95rem;
+        order: -1;
+        font-weight: bold;
+        color: #7289da;
+        transition: all 0.2s ease;
+      }
+
+      .dropdown-menu button[type="submit"]::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: linear-gradient(180deg, #7289da, #5865f2);
+        border-radius: 0 2px 2px 0;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .dropdown-menu button[type="submit"]:hover {
+        background: rgba(114, 137, 218, 0.12) !important;
+        color: #b0c4ff !important;
+        padding-left: 1.5rem !important;
+      }
+
+      .dropdown-menu button[type="submit"]:hover::after {
+        color: #b0c4ff;
+        transform: scale(1.1);
+      }
+
+      .dropdown-menu button[type="submit"]:hover::before {
+        opacity: 1;
+      }
+
+      .dropdown-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 0.5rem 0;
+      }
+
+      /* Mini Music Player in Dropdown */
+      .mini-player {
+        padding: 1rem;
+        background: rgba(114, 137, 218, 0.05);
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+      }
+
+      .mini-player-info {
+        margin-bottom: 0.7rem;
+      }
+
+      .mini-track-title {
+        font-weight: 600;
+        font-size: 0.85rem;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 0.2rem;
+      }
+
+      .mini-track-artist {
+        font-size: 0.75rem;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .mini-player-controls {
+        display: flex;
+        gap: 0.4rem;
+        justify-content: center;
+        margin-bottom: 0.6rem;
+      }
+
+      .mini-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+
+      .mini-btn:hover {
+        background: rgba(114, 137, 218, 0.2);
+        border-color: var(--accent);
+        transform: scale(1.05);
+      }
+
+      .mini-play-btn {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #7289da, #5865f2);
+        border: none;
+        color: #0b0d12;
+        font-size: 0.95rem;
+      }
+
+      .mini-progress-container {
+        margin-bottom: 0.6rem;
+      }
+
+      .mini-progress-container input[type="range"] {
+        width: 100%;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--panel-2);
+        outline: none;
+        -webkit-appearance: none;
+        margin-bottom: 0.3rem;
+        padding: 0;
+      }
+
+      .mini-progress-container input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+      }
+
+      .mini-time-display {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+
+      .mini-volume-container {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .mini-volume-container input[type="range"] {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--panel-2);
+        outline: none;
+        -webkit-appearance: none;
+        padding: 0;
+      }
+
+      .mini-volume-container input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+      }
+
+      .brand {
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        font-size: 1.35rem;
+      }
+
+      .brand a {
+        color: #e0e8ff;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+        display: inline-block;
+        background: linear-gradient(135deg, #7289da, #5865f2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .brand a:hover {
+        text-shadow: 0 0 30px rgba(114, 137, 218, 0.5);
+        filter: brightness(1.2);
+        transform: scale(1.05);
+      }
+
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      nav a {
+        text-decoration: none;
+        color: var(--text);
+        padding: 0.5rem 0.85rem;
+        border-radius: 8px;
+        background: rgba(15, 18, 23, 0.6);
+        border: 1px solid transparent;
+        transition: all 0.2s ease;
+        font-weight: 500;
+        font-size: 0.95rem;
+      }
+
+      nav a:hover {
+        border-color: rgba(114, 137, 218, 0.6);
+        background: rgba(15, 18, 23, 0.9);
+        box-shadow: 0 0 12px rgba(114, 137, 218, 0.15);
+        color: var(--accent);
+      }
+
+      .anime-dropdown .dropdown-toggle {
+        padding: 0.65rem 0.85rem;
+        background: transparent;
+        border: none;
+      }
+
+      .anime-dropdown .dropdown-toggle:hover {
+        background: rgba(114, 137, 218, 0.1);
+        box-shadow: 0 0 16px rgba(114, 137, 218, 0.2);
+      }
+
+      .anime-dropdown.dropdown.active .dropdown-toggle {
+        background: rgba(114, 137, 218, 0.15);
+        box-shadow: 0 0 20px rgba(114, 137, 218, 0.3);
+      }
+
+      hr {
+        border: none;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--border), transparent);
+        margin: 0.8rem 0 1rem;
+      }
+
+      h1, h2, h3 {
+        margin-top: 0;
+      }
+
+      .muted { color: var(--muted); }
+
+      form {
+        display: grid;
+        gap: 1rem;
+      }
+
+      form p { margin: 0; }
+
+      input, select, textarea {
+        width: 100%;
+        padding: 0.75rem 0.9rem;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--text);
+      }
+
+      input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: rgba(124, 92, 255, 0.8);
+        box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.2);
+      }
+
+      button {
+        padding: 0.75rem 1.1rem;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(120deg, var(--accent), #6dd5fa);
+        color: #0b0d12;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.2s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 30px rgba(124, 92, 255, 0.2);
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1.5rem 1.75rem;
+        box-shadow: var(--shadow);
+      }
+
+      @media (max-width: 768px) {
+        :root {
+          font-size: 15px;
+        }
+
+        .qt-image {
+          display: none !important;
+        }
+
+        .topbar {
+          padding: 0.75rem 1rem;
+          flex-wrap: wrap;
+          gap: 1rem;
+        }
+        
+        .brand {
+          font-size: 1.3rem;
+          font-weight: 700;
+        }
+        
+        .nav-left, .nav-right {
+          flex: 1;
+          justify-content: flex-start;
+          gap: 0.5rem;
+        }
+        
+        .nav-right {
+          justify-content: flex-end;
+        }
+
+        .dropdown-toggle {
+          padding: 0.5rem 0.7rem;
+          font-size: 0.85rem;
+          gap: 0.4rem;
+        }
+
+        .dropdown-menu {
+          min-width: auto;
+          width: 94vw;
+          max-width: 94vw;
+          left: 50%;
+          right: auto;
+          transform: translate(-50%, -6px);
+        }
+
+        .dropdown.active .dropdown-menu {
+          transform: translate(-50%, 0);
+        }
+
+        nav a {
+          padding: 0.5rem 0.7rem;
+          font-size: 0.85rem;
+        }
+        
+        .container {
+          padding: 1rem 0.8rem 3rem;
+        }
+        
+        .card {
+          padding: 1rem 0.9rem;
+          border-radius: 10px;
+        }
+
+        button {
+          padding: 0.65rem 1rem;
+          font-size: 0.9rem;
+          border-radius: 8px;
+        }
+
+        input, select, textarea {
+          font-size: 16px !important;
+          padding: 0.65rem 0.8rem !important;
+        }
+
+        h1, h2, h3 {
+          font-size: 1.3rem;
+        }
+      }
+
+      @media (max-width: 600px) {
+        :root {
+          font-size: 14px;
+        }
+
+        .topbar {
+          flex-direction: column;
+          gap: 0.6rem;
+          padding: 0.6rem 0.8rem;
+        }
+        
+        .brand {
+          width: 100%;
+          text-align: center;
+          font-size: 1.2rem;
+        }
+        
+        .nav-left, .nav-right {
+          width: 100%;
+          justify-content: center !important;
+          gap: 0.3rem;
+        }
+
+        .dropdown-toggle {
+          padding: 0.45rem 0.6rem;
+          font-size: 0.8rem;
+        }
+
+        .profile-pic {
+          font-size: 0.9rem;
+        }
+
+        .dropdown-menu {
+          min-width: auto;
+          width: 94vw;
+          max-width: 94vw;
+          max-height: 70vh;
+          overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
+          right: auto;
+          left: 50%;
+          transform: translate(-50%, -6px);
+        }
+
+        .dropdown.active .dropdown-menu {
+          transform: translate(-50%, 0);
+        }
+
+        .mini-player {
+          padding: 0.75rem;
+        }
+
+        .mini-player-controls {
+          gap: 0.3rem;
+        }
+
+        .mini-btn {
+          width: 28px;
+          height: 28px;
+          font-size: 0.75rem;
+        }
+
+        .mini-play-btn {
+          width: 32px;
+          height: 32px;
+        }
+
+        .mini-player-info {
+          margin-bottom: 0.5rem;
+        }
+
+        .mini-track-title {
+          font-size: 0.8rem;
+        }
+
+        .mini-track-artist {
+          font-size: 0.7rem;
+        }
+
+        .mini-progress-container {
+          margin-bottom: 0.4rem;
+        }
+
+        .mini-time-display {
+          font-size: 0.65rem;
+        }
+
+        .mini-volume-container {
+          gap: 0.3rem;
+          font-size: 0.7rem;
+        }
+        
+        .container {
+          padding: 0.75rem 0.6rem 2.5rem;
+        }
+        
+        .card {
+          padding: 0.85rem 0.75rem;
+          border-radius: 8px;
+          margin: 0;
+        }
+
+        button {
+          padding: 0.6rem 0.9rem;
+          font-size: 0.85rem;
+          border-radius: 6px;
+          min-height: 44px;
+          min-width: 44px;
+        }
+
+        input, select, textarea {
+          font-size: 16px !important;
+          padding: 0.6rem 0.7rem !important;
+          border-radius: 6px !important;
+          min-height: 44px !important;
+        }
+
+        h1, h2, h3 {
+          font-size: 1.15rem;
+          margin-bottom: 0.8rem;
+        }
+
+        hr {
+          margin: 0.6rem 0 0.8rem;
+        }
+
+        form {
+          gap: 0.7rem;
+        }
+
+        .dropdown-menu a, .dropdown-menu button[type="submit"] {
+          padding: 0.65rem 1rem !important;
+          font-size: 0.85rem !important;
+        }
+      }
+
+      @media (max-width: 480px) {
+        :root {
+          font-size: 13px;
+        }
+
+        .brand {
+          font-size: 1.1rem;
+        }
+
+        .topbar {
+          padding: 0.5rem 0.6rem;
+        }
+
+        .dropdown-toggle {
+          padding: 0.4rem 0.5rem;
+          font-size: 0.75rem;
+        }
+
+        .nav-left, .nav-right {
+          gap: 0.2rem;
+        }
+
+        .dropdown-menu {
+          min-width: auto;
+          width: 94vw;
+          max-width: 94vw;
+          font-size: 0.8rem;
+          left: 50%;
+          right: auto;
+          transform: translate(-50%, -6px);
+        }
+
+        .dropdown.active .dropdown-menu {
+          transform: translate(-50%, 0);
+        }
+
+        .mini-player {
+          padding: 0.6rem;
+        }
+
+        .mini-player-controls {
+          gap: 0.25rem;
+          margin-bottom: 0.4rem;
+        }
+
+        .mini-btn {
+          width: 26px;
+          height: 26px;
+          font-size: 0.7rem;
+        }
+
+        .mini-play-btn {
+          width: 30px;
+          height: 30px;
+        }
+
+        button {
+          padding: 0.55rem 0.8rem;
+          font-size: 0.8rem;
+        }
+
+        input, select, textarea {
+          font-size: 16px !important;
+          padding: 0.55rem 0.6rem !important;
+        }
+
+        .container {
+          padding: 0.6rem 0.5rem 2rem;
+        }
+
+        .card {
+          padding: 0.75rem 0.65rem;
+        }
+
+        h1, h2, h3 {
+          font-size: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="topbar">
+        <div class="brand"><a href="/">Sphere</a></div>
+        <nav class="nav-left">
+          {% if user.is_authenticated %}
+            <div class="dropdown anime-dropdown">
+              <button class="dropdown-toggle">Anime</button>
+              <div class="dropdown-menu">
+                <a href="/anime/lists/" data-icon="■">Anime List</a>
+                <a href="/anime/calendar/" data-icon="◐">Anime Calendar</a>
+                {% if user.is_superuser %}
+                  <a href="/doujinshi/" data-icon="◆">Doujinshi</a>
+                {% endif %}
+              </div>
+            </div>
+            <div class="dropdown anime-dropdown">
+              <button class="dropdown-toggle">Intel</button>
+              <div class="dropdown-menu">
+                <a href="/recon/" data-icon="◆">Recon</a>
+                {% if user.is_superuser %}
+                  <a href="/accounts/agents/" data-icon="◇">Agents</a>
+                  <a href="/dossiers/" data-icon="◆">Dossiers</a>
+                  <a href="/mumble-hashes/" data-icon="◆">Mumble Hashes</a>
+                  <a href="/relay/" data-icon="◆">Discord Relay</a>
+                {% endif %}
+              </div>
+            </div>
+          {% elif not user.is_authenticated %}
+            <a href="/accounts/login/">Login</a>
+            {% if allow_registration %}
+              <a href="/accounts/signup/">Sign up</a>
+            {% endif %}
+          {% endif %}
+        </nav>
+        <nav class="nav-right">
+          {% if user.is_authenticated %}
+            <div class="dropdown">
+              <button class="dropdown-toggle">
+                {% if user.discord_profile %}
+                  <img src="{{ user.discord_profile.get_avatar_url }}" 
+                       alt="{{ user.username }}" 
+                       class="profile-pic profile-pic-img"
+                       onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                  <div class="profile-pic" style="display: none;">{{ user.username|first|upper }}</div>
+                {% else %}
+                  <div class="profile-pic">{{ user.username|first|upper }}</div>
+                {% endif %}
+              </button>
+              <div class="dropdown-menu">
+                <!-- Mini Music Player -->
+                <div id="miniMusicPlayer" class="mini-player">
+                  <div class="mini-player-info">
+                    <div class="mini-track-title" id="miniPlayerTitle">No track</div>
+                    <div class="mini-track-artist" id="miniPlayerArtist">Not playing</div>
+                  </div>
+                  <div class="mini-player-controls">
+                    <button class="mini-btn" id="miniPrevBtn">⏮</button>
+                    <button class="mini-btn mini-play-btn" id="miniPlayBtn">▶</button>
+                    <button class="mini-btn" id="miniNextBtn">⏭</button>
+                  </div>
+                  <div class="mini-progress-container">
+                    <input type="range" id="miniProgressBar" min="0" max="100" value="0">
+                    <div class="mini-time-display">
+                      <span id="miniCurrentTime">0:00</span>
+                      <span id="miniDuration">0:00</span>
+                    </div>
+                  </div>
+                  <div class="mini-volume-container">
+                    <span style="font-size: 0.8rem;">🔊</span>
+                    <input type="range" id="miniVolumeSlider" min="0" max="100" value="70">
+                  </div>
+                </div>
+                <div class="dropdown-divider"></div>
+                {% if user.is_superuser %}
+                  <a href="/admin/" data-icon="⚙">Admin</a>
+                {% endif %}
+                <a href="/accounts/profile/" data-icon="◉">Profile</a>
+                <form action="{% url 'accounts:logout' %}" method="post" style="margin: 0; padding: 0; display: inline;">
+                  {% csrf_token %}
+                  <button type="submit">Logout</button>
+                </form>
+              </div>
+            </div>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+    <div class="container">
+      <hr />
+      <div class="card" id="mainContent">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="pageLoader" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; background: var(--panel); padding: 1.5rem 2rem; border-radius: 12px; box-shadow: var(--shadow);">
+      <div style="text-align: center;">
+        <div style="width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 0.5rem;"></div>
+        <div style="color: var(--muted); font-size: 0.9rem;">Loading...</div>
+      </div>
+    </div>
+    <style>
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+
+    <!-- Hidden Audio Element -->
+    {% if user.is_authenticated %}
+    <audio id="audioElement"></audio>
+
+    <script>
+      // Global music player
+      class MusicPlayer {
+        constructor() {
+          this.audio = document.getElementById('audioElement');
+          this.playBtn = document.getElementById('miniPlayBtn');
+          this.prevBtn = document.getElementById('miniPrevBtn');
+          this.nextBtn = document.getElementById('miniNextBtn');
+          this.progressBar = document.getElementById('miniProgressBar');
+          this.volumeSlider = document.getElementById('miniVolumeSlider');
+          this.currentTimeEl = document.getElementById('miniCurrentTime');
+          this.durationEl = document.getElementById('miniDuration');
+          this.titleEl = document.getElementById('miniPlayerTitle');
+          this.artistEl = document.getElementById('miniPlayerArtist');
+          
+          this.playlist = [];
+          this.currentIndex = 0;
+          
+          this.init();
+          this.loadState();
+        }
+        
+        init() {
+          this.playBtn.addEventListener('click', () => this.togglePlay());
+          this.prevBtn.addEventListener('click', () => this.previous());
+          this.nextBtn.addEventListener('click', () => this.next());
+          
+          this.progressBar.addEventListener('input', (e) => {
+            const time = (e.target.value / 100) * this.audio.duration;
+            this.audio.currentTime = time;
+          });
+          
+          this.volumeSlider.addEventListener('input', (e) => {
+            this.audio.volume = e.target.value / 100;
+            localStorage.setItem('musicVolume', e.target.value);
+          });
+          
+          this.audio.addEventListener('timeupdate', () => this.updateProgress());
+          this.audio.addEventListener('ended', () => this.next());
+          this.audio.addEventListener('loadedmetadata', () => {
+            this.durationEl.textContent = this.formatTime(this.audio.duration);
+          });
+          this.audio.addEventListener('play', () => this.saveState());
+          this.audio.addEventListener('pause', () => this.saveState());
+          
+          // Load volume
+          const savedVolume = localStorage.getItem('musicVolume') || 70;
+          this.volumeSlider.value = savedVolume;
+          this.audio.volume = savedVolume / 100;
+          
+          // Fetch playlist
+          this.fetchPlaylist();
+        }
+        
+        async fetchPlaylist() {
+          try {
+            const response = await fetch('/accounts/music/tracks.json');
+            const data = await response.json();
+            this.playlist = data.tracks;
+            // Shuffle playlist for random playback
+            this.shuffle();
+            return this.playlist;
+          } catch (error) {
+            console.error('Failed to load playlist:', error);
+            return [];
+          }
+        }
+        
+        shuffle() {
+          // Fisher-Yates shuffle algorithm
+          for (let i = this.playlist.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [this.playlist[i], this.playlist[j]] = [this.playlist[j], this.playlist[i]];
+          }
+          this.currentIndex = 0;
+        }
+        
+        loadAndPlay(trackId, title, artist) {
+          const trackIndex = this.playlist.findIndex(t => t.id === trackId);
+          if (trackIndex >= 0) {
+            this.currentIndex = trackIndex;
+            this.loadTrack(this.playlist[trackIndex]);
+            this.play();
+          } else {
+            // Single track not in playlist
+            this.loadTrack({ id: trackId, title, artist, url: `/accounts/music/track/${trackId}/` });
+            this.play();
+          }
+        }
+        
+        loadTrack(track) {
+          this.audio.src = track.url;
+          // Truncate title and artist to 13 characters
+          const truncate = (str, len) => str.length > len ? str.substring(0, len) + '...' : str;
+          this.titleEl.textContent = truncate(track.title, 13);
+          this.artistEl.textContent = truncate(track.artist, 13);
+          this.saveState();
+        }
+        
+        play() {
+          this.audio.play();
+          this.playBtn.textContent = '⏸';
+          this.saveState();
+        }
+        
+        pause() {
+          this.audio.pause();
+          this.playBtn.textContent = '▶';
+        }
+        
+        togglePlay() {
+          if (this.audio.paused) {
+            // If no track is loaded and we have a playlist, load first random track
+            if (!this.audio.src && this.playlist.length > 0) {
+              this.loadTrack(this.playlist[this.currentIndex]);
+            }
+            this.play();
+          } else {
+            this.pause();
+          }
+        }
+        
+        next() {
+          if (this.playlist.length === 0) return;
+          this.currentIndex = (this.currentIndex + 1) % this.playlist.length;
+          this.loadTrack(this.playlist[this.currentIndex]);
+          this.play();
+        }
+        
+        previous() {
+          if (this.playlist.length === 0) return;
+          this.currentIndex = (this.currentIndex - 1 + this.playlist.length) % this.playlist.length;
+          this.loadTrack(this.playlist[this.currentIndex]);
+          this.play();
+        }
+        
+        updateProgress() {
+          if (this.audio.duration) {
+            const progress = (this.audio.currentTime / this.audio.duration) * 100;
+            this.progressBar.value = progress;
+            this.currentTimeEl.textContent = this.formatTime(this.audio.currentTime);
+            
+            // Save state periodically during playback (every 2 seconds)
+            if (Math.floor(this.audio.currentTime) % 2 === 0) {
+              this.saveState();
+            }
+          }
+        }
+        
+        formatTime(seconds) {
+          if (!seconds || isNaN(seconds)) return '0:00';
+          const mins = Math.floor(seconds / 60);
+          const secs = Math.floor(seconds % 60);
+          return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        saveState() {
+          const state = {
+            trackId: this.playlist[this.currentIndex]?.id,
+            title: this.titleEl.textContent,
+            artist: this.artistEl.textContent,
+            currentTime: this.audio.currentTime,
+            paused: this.audio.paused
+          };
+          localStorage.setItem('musicPlayerState', JSON.stringify(state));
+        }
+        
+        async loadState() {
+          const saved = localStorage.getItem('musicPlayerState');
+          if (saved) {
+            try {
+              const state = JSON.parse(saved);
+              if (state.trackId && this.playlist.length > 0) {
+                const trackIndex = this.playlist.findIndex(t => t.id === state.trackId);
+                if (trackIndex >= 0) {
+                  this.currentIndex = trackIndex;
+                  const track = this.playlist[trackIndex];
+                  
+                  // Load track info
+                  this.audio.src = track.url;
+                  const truncate = (str, len) => str.length > len ? str.substring(0, len) + '...' : str;
+                  this.titleEl.textContent = truncate(track.title, 13);
+                  this.artistEl.textContent = truncate(track.artist, 13);
+                  
+                  // Wait for audio to be ready
+                  const wasPlaying = !state.paused;
+                  const savedTime = state.currentTime || 0;
+                  
+                  if (wasPlaying || savedTime > 0) {
+                    this.audio.addEventListener('canplay', () => {
+                      this.audio.currentTime = savedTime;
+                      if (wasPlaying) {
+                        this.audio.play().catch(err => {
+                          console.log('Auto-play prevented:', err);
+                          this.playBtn.textContent = '▶';
+                        });
+                      }
+                    }, { once: true });
+                    
+                    // Update UI to show it's trying to play
+                    if (wasPlaying) {
+                      this.playBtn.textContent = '⏸';
+                    }
+                  }
+                }
+              } else if (state.title) {
+                // Restore UI even if track isn't loaded yet
+                const truncate = (str, len) => str.length > len ? str.substring(0, len) + '...' : str;
+                this.titleEl.textContent = truncate(state.title, 13);
+                this.artistEl.textContent = truncate(state.artist, 13);
+              }
+            } catch (e) {
+              console.error('Failed to load player state:', e);
+            }
+          }
+        }
+      }
+      
+      // Initialize player
+      window.musicPlayer = new MusicPlayer();
+      
+      // Restore state after playlist loads
+      window.musicPlayer.fetchPlaylist().then(() => {
+        window.musicPlayer.loadState();
+      });
+    </script>
+
+    <!-- AJAX Navigation for Seamless Music Playback -->
+    <script>
+      function shouldInterceptLink(link) {
+        return link &&
+          link.href &&
+          link.origin === window.location.origin &&
+          !link.hasAttribute('download') &&
+          !link.target &&
+          !link.href.includes('/accounts/logout/') &&
+          !link.href.includes('/accounts/password/') &&
+          !link.href.includes('/admin/');
+      }
+
+      function ajaxNavigate(url) {
+        const loader = document.getElementById('pageLoader');
+        const content = document.getElementById('mainContent');
+
+        if (!loader || !content) {
+          window.location.href = url;
+          return;
+        }
+
+        loader.style.display = 'block';
+
+        fetch(url)
+          .then(response => response.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const newContent = doc.getElementById('mainContent');
+
+            if (newContent) {
+              content.innerHTML = newContent.innerHTML;
+              window.history.pushState({}, '', url);
+
+              const newTitle = doc.querySelector('title');
+              if (newTitle) {
+                document.title = newTitle.textContent;
+              }
+
+              attachContentScripts();
+            } else {
+              window.location.href = url;
+            }
+          })
+          .catch(error => {
+            console.error('Navigation error:', error);
+            window.location.href = url;
+          })
+          .finally(() => {
+            loader.style.display = 'none';
+          });
+      }
+
+      window.ajaxNavigate = ajaxNavigate;
+
+      // Intercept navigation to prevent page reloads
+      document.addEventListener('click', function(e) {
+        const link = e.target.closest('a');
+
+        if (shouldInterceptLink(link)) {
+          e.preventDefault();
+          ajaxNavigate(link.href);
+        }
+      });
+      
+      // Handle browser back/forward buttons
+      window.addEventListener('popstate', function() {
+        window.location.reload();
+      });
+      
+      // Function to re-attach scripts in dynamically loaded content
+      function attachContentScripts() {
+        // Re-attach any event listeners needed for the new content
+        // This will be called after content is loaded via AJAX
+        
+        // Example: Re-initialize any interactive elements
+        const scripts = document.getElementById('mainContent').querySelectorAll('script');
+        scripts.forEach(script => {
+          const newScript = document.createElement('script');
+          if (script.src) {
+            newScript.src = script.src;
+          } else {
+            newScript.textContent = script.textContent;
+          }
+          script.parentNode.replaceChild(newScript, script);
+        });
+      }
+    </script>
+    {% endif %}
+  </body>
+</html>

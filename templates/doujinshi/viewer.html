@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+{% block title %}{{ doujinshi.title }}{% endblock %}
+
+{% block content %}
+  <style>
+    /* Override base styles for full viewport viewer */
+    body {
+      overflow: hidden;
+    }
+    
+    .viewer-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      gap: 0;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg);
+      z-index: 1000;
+    }
+
+    .viewer-header {
+      background: linear-gradient(135deg, #2f3136 0%, #25272b 100%);
+      padding: 1rem 2rem;
+      border-bottom: 1px solid rgba(114, 137, 218, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .viewer-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .viewer-controls {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .page-counter {
+      font-size: 0.95rem;
+      color: var(--muted);
+      background: rgba(114, 137, 218, 0.1);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      border: 1px solid rgba(114, 137, 218, 0.2);
+    }
+
+    .btn {
+      padding: 0.6rem 1.2rem;
+      background: linear-gradient(135deg, rgba(114, 137, 218, 0.2), rgba(88, 101, 242, 0.1));
+      border: 1px solid rgba(114, 137, 218, 0.3);
+      border-radius: 8px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, rgba(114, 137, 218, 0.35), rgba(88, 101, 242, 0.2));
+      border-color: rgba(114, 137, 218, 0.6);
+      box-shadow: 0 0 12px rgba(114, 137, 218, 0.2);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      box-shadow: 0 0 16px rgba(114, 137, 218, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .viewer-content {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: var(--bg);
+      position: relative;
+      min-height: 0;
+    }
+
+    .page-image {
+      max-width: 95vw;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .page-image.loading {
+      opacity: 0.5;
+    }
+
+    .viewer-footer {
+      background: linear-gradient(135deg, #2f3136 0%, #25272b 100%);
+      padding: 1.5rem 2rem;
+      border-top: 1px solid rgba(114, 137, 218, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .page-slider {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .page-slider input {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(114, 137, 218, 0.2);
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    .page-slider input::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, 
+        #7289da var(--slider-progress), 
+        rgba(114, 137, 218, 0.2) var(--slider-progress));
+    }
+
+    .page-slider input::-moz-range-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(114, 137, 218, 0.2);
+    }
+
+    .page-slider input::-moz-range-progress {
+      height: 6px;
+      border-radius: 3px;
+      background: #7289da;
+    }
+
+    .page-slider input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(114, 137, 218, 0.4);
+    }
+
+    .page-slider input::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 0 8px rgba(114, 137, 218, 0.4);
+    }
+
+    .page-nav {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .nav-btn {
+      padding: 0.6rem 0.9rem;
+      background: rgba(114, 137, 218, 0.1);
+      border: 1px solid rgba(114, 137, 218, 0.3);
+      border-radius: 8px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 500;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: rgba(114, 137, 218, 0.2);
+      border-color: rgba(114, 137, 218, 0.6);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 768px) {
+      .viewer-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .viewer-controls {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .viewer-footer {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .page-slider {
+        order: -1;
+      }
+
+      .page-nav {
+        justify-content: space-around;
+      }
+
+      .nav-btn {
+        flex: 1;
+      }
+    }
+  </style>
+
+  <div class="viewer-container">
+    <div class="viewer-header">
+      <div class="viewer-title">{{ doujinshi.title }}</div>
+      <div class="viewer-controls">
+        <div class="page-counter"><span id="pageNum">{{ current_page }}</span> / {{ doujinshi.pages }}</div>
+        <button class="btn {% if is_bookmarked %}primary{% endif %}" onclick="toggleBookmark()">
+          {% if is_bookmarked %}★ Bookmarked{% else %}☆ Bookmark{% endif %}
+        </button>
+        <a href="/doujinshi/" class="btn">Back to Gallery</a>
+      </div>
+    </div>
+
+    <div class="viewer-content">
+      <img id="pageImage" class="page-image" src="" alt="Loading..." loading="lazy">
+    </div>
+
+    <div class="viewer-footer">
+      <div class="page-slider">
+        <input type="range" id="pageSlider" min="1" max="{{ doujinshi.pages }}" value="{{ current_page }}" 
+               style="">
+      </div>
+      <div class="page-nav">
+        <button class="nav-btn" onclick="prevPage()" id="prevBtn">← Previous</button>
+        <button class="nav-btn" onclick="nextPage()" id="nextBtn">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const doujinshiId = {{ doujinshi.id }};
+    const mediaId = '{{ media_id }}';
+    const isLocal = {{ is_local|lower }};
+    const totalPages = {{ doujinshi.pages }};
+    let currentPage = {{ current_page }};
+    
+    // Debug logging
+    console.log('Doujinshi ID:', doujinshiId);
+    console.log('Total Pages:', totalPages);
+    console.log('Current Page:', currentPage);
+    console.log('Is Local:', isLocal);
+
+    function updatePageDisplay() {
+      document.getElementById('pageNum').textContent = currentPage;
+      const slider = document.getElementById('pageSlider');
+      slider.value = currentPage;
+      
+      // Update slider progress bar
+      const progress = ((currentPage - 1) / (totalPages - 1)) * 100;
+      slider.style.setProperty('--slider-progress', `${progress}%`);
+      
+      updateButtonStates();
+      loadPage(currentPage);
+      updateProgress();
+    }
+
+    function loadPage(page) {
+      const img = document.getElementById('pageImage');
+      img.classList.add('loading');
+      
+      let imageUrl;
+      if (isLocal) {
+        // Serve from local ZIP file
+        imageUrl = `/doujinshi/page/${doujinshiId}/${page}/`;
+      } else {
+        // Serve from nhentai CDN
+        imageUrl = `https://i.nhentai.net/galleries/${mediaId}/${page}.jpg`;
+      }
+      
+      const tempImg = new Image();
+      tempImg.onload = () => {
+        img.src = imageUrl;
+        img.classList.remove('loading');
+      };
+      tempImg.onerror = () => {
+        img.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><text x="50" y="50" fill="red">Failed to load</text></svg>';
+        img.classList.remove('loading');
+      };
+      tempImg.src = imageUrl;
+    }
+
+    function nextPage() {
+      if (currentPage < totalPages) {
+        currentPage++;
+        updatePageDisplay();
+      }
+    }
+
+    function prevPage() {
+      if (currentPage > 1) {
+        currentPage--;
+        updatePageDisplay();
+      }
+    }
+
+    function updateButtonStates() {
+      document.getElementById('prevBtn').disabled = currentPage <= 1;
+      document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+    }
+
+    function updateProgress() {
+      fetch(`/doujinshi/progress/${doujinshiId}/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `page=${currentPage}&total_pages=${totalPages}`
+      });
+    }
+
+    function toggleBookmark() {
+      const btn = event.target.closest('.btn');
+      fetch(`/doujinshi/bookmark/${doujinshiId}/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        }
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          btn.classList.toggle('primary');
+          btn.textContent = data.is_bookmarked ? '★ Bookmarked' : '☆ Bookmark';
+        }
+      });
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') prevPage();
+      if (e.key === 'ArrowRight') nextPage();
+    });
+
+    // Slider input
+    document.getElementById('pageSlider').addEventListener('input', (e) => {
+      currentPage = parseInt(e.target.value);
+      const progress = ((currentPage - 1) / (totalPages - 1)) * 100;
+      e.target.style.setProperty('--slider-progress', `${progress}%`);
+      updatePageDisplay();
+    });
+
+    // Initialize
+    updatePageDisplay();
+  </script>
+{% endblock %}

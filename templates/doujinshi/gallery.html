@@ -1,0 +1,415 @@
+{% extends "base.html" %}
+{% block title %}Doujinshi Gallery{% endblock %}
+
+{% block content %}
+  <style>
+    .doujinshi-header {
+      margin-bottom: 1rem;
+    }
+
+    .doujinshi-header h1 {
+      margin: 0 0 0.2rem;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.5rem;
+    }
+
+    .doujinshi-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .doujinshi-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 0 0 1rem;
+    }
+
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+
+    .list-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-bar input {
+      flex: 1;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      border: 1px solid rgba(114, 137, 218, 0.3);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .search-bar input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-bar input:focus {
+      outline: none;
+      border-color: rgba(114, 137, 218, 0.8);
+      box-shadow: 0 0 16px rgba(114, 137, 218, 0.2);
+    }
+
+    .search-bar button {
+      padding: 0.8rem 1.5rem;
+      background: linear-gradient(135deg, #7289da, #5865f2);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .search-bar button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(114, 137, 218, 0.3);
+    }
+
+    .tab-button {
+      padding: 0.5rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tab-button.active {
+      border-color: rgba(124, 92, 255, 0.6);
+      box-shadow: 0 0 0 1px rgba(124, 92, 255, 0.2);
+      color: var(--accent);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.7rem;
+      margin: 2rem 0;
+    }
+
+    .doujinshi-card {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      aspect-ratio: 3/4;
+      background: var(--panel-2);
+      border: 1px solid rgba(114, 137, 218, 0.1);
+    }
+
+    .doujinshi-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 30px rgba(114, 137, 218, 0.2);
+      border-color: rgba(114, 137, 218, 0.4);
+    }
+
+    .doujinshi-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+
+    .doujinshi-card:hover .doujinshi-cover {
+      transform: scale(1.05);
+    }
+
+    .doujinshi-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0.75rem;
+    }
+
+    .doujinshi-card:hover .doujinshi-overlay {
+      opacity: 1;
+    }
+
+    .doujinshi-info {
+      color: var(--text);
+    }
+
+    .doujinshi-info-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      line-height: 1.3;
+      margin-bottom: 0.4rem;
+    }
+
+    .doujinshi-info-meta {
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    .bookmark-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: rgba(114, 137, 218, 0.9);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all 0.2s ease;
+      opacity: 0;
+      transform: scale(0.8);
+    }
+
+    .doujinshi-card:hover .bookmark-btn {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .bookmark-btn:hover {
+      background: rgba(114, 137, 218, 1);
+      transform: scale(1.1);
+    }
+
+    .bookmark-btn.bookmarked {
+      opacity: 1;
+    }
+
+    .local-indicator {
+      position: absolute;
+      bottom: 0.5rem;
+      left: 0.5rem;
+      background: rgba(124, 252, 0, 0.9);
+      color: #000;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .doujinshi-card:hover .local-indicator {
+      opacity: 1;
+    }
+
+    .local-indicator.visible {
+      opacity: 1;
+    }
+
+    .pagination {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.5rem;
+      margin: 2rem 0;
+    }
+
+    .pagination a, .pagination span {
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #0b0d12;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+
+    .pagination a:hover {
+      background: #8a6cff;
+      transform: translateY(-1px);
+    }
+
+    .pagination .current {
+      background: var(--accent);
+      opacity: 1;
+    }
+
+    .pagination .disabled {
+      opacity: 0.4;
+      pointer-events: none;
+      background: var(--accent);
+      color: #0b0d12;
+    }
+
+    .pagination .page-info {
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 0 0.5rem;
+      background: transparent;
+    }
+
+    .error-message {
+      background: rgba(239, 51, 51, 0.1);
+      border: 1px solid #ef3333;
+      border-radius: 10px;
+      padding: 1rem;
+      color: #ff7f7f;
+      text-align: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+
+    .empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+  </style>
+
+  <div class="doujinshi-header">
+    <h1>Doujinshi Gallery</h1>
+    <p>Browse and enjoy your local collection.</p>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; min-height: 50px;">
+    <form class="search-bar" method="get" style="flex: 1; margin: 0;">
+      <input type="text" name="q" placeholder="Search by tags, artists, characters..." value="{{ query }}">
+      <button type="submit">Search</button>
+    </form>
+    
+    <a class="tab-button {% if bookmarked_only %}active{% endif %}" href="?{% if not bookmarked_only %}bookmarked=1{% if current_page > 1 %}&page={{ current_page }}{% endif %}{% endif %}{% if query %}&q={{ query }}{% endif %}">
+      ★ Favorites
+    </a>
+    
+    <div class="pagination">
+      {% if current_page > 1 %}
+        <a href="?q={{ query }}&page={{ current_page|add:'-1' }}{% if bookmarked_only %}&bookmarked=1{% endif %}">Prev</a>
+      {% else %}
+        <span class="disabled">Prev</span>
+      {% endif %}
+      <span class="page-info">Page {{ current_page }} / {{ total_pages }}</span>
+      {% if current_page < total_pages %}
+        <a href="?q={{ query }}&page={{ current_page|add:'1' }}{% if bookmarked_only %}&bookmarked=1{% endif %}">Next</a>
+      {% else %}
+        <span class="disabled">Next</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="error-message">{{ error }}</div>
+  {% endif %}
+
+  {% if doujinshi_list %}
+    <div class="gallery-grid">
+      {% for item in doujinshi_list %}
+        <a href="/doujinshi/view/{{ item.id }}/" class="doujinshi-card" style="text-decoration: none; display: block;">
+          <img class="doujinshi-cover" src="{{ item.thumbnail_url }}" alt="{{ item.title }}" loading="lazy">
+          <div class="doujinshi-overlay">
+            <div class="doujinshi-info">
+              <div class="doujinshi-info-title">{{ item.title }}</div>
+              <div class="doujinshi-info-meta">{{ item.pages }} pages</div>
+            </div>
+          </div>
+          <button class="bookmark-btn {% if item.is_bookmarked %}bookmarked{% endif %}" 
+                  onclick="event.preventDefault(); event.stopPropagation(); toggleBookmark({{ item.id }}, this);"
+                  title="{% if item.is_bookmarked %}Bookmarked{% else %}Bookmark{% endif %}">
+            {% if item.is_bookmarked %}★{% else %}☆{% endif %}
+          </button>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon">📭</div>
+      <p>No doujinshi found. Try a different search!</p>
+    </div>
+  {% endif %}
+
+  <script>
+    function toggleBookmark(id, btn) {
+      const isBookmarked = btn.classList.contains('bookmarked');
+      
+      fetch(`/doujinshi/bookmark/${id}/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        }
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          btn.classList.toggle('bookmarked');
+          btn.textContent = data.is_bookmarked ? '★' : '☆';
+          btn.title = data.is_bookmarked ? 'Bookmarked' : 'Bookmark';
+        }
+      })
+      .catch(e => console.error('Error:', e));
+    }
+
+    // Keyboard navigation for pagination
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        const prevLink = document.querySelector('.pagination a[href*="page={{ current_page|add:"-1" }}"]');
+        if (prevLink) {
+          if (window.ajaxNavigate) {
+            window.ajaxNavigate(prevLink.href);
+          } else {
+            prevLink.click();
+          }
+        }
+      }
+      if (e.key === 'ArrowRight') {
+        const nextLink = document.querySelector('.pagination a[href*="page={{ current_page|add:"1" }}"]');
+        if (nextLink) {
+          if (window.ajaxNavigate) {
+            window.ajaxNavigate(nextLink.href);
+          } else {
+            nextLink.click();
+          }
+        }
+      }
+    });
+  </script>
+{% endblock %}

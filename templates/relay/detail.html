@@ -1,0 +1,1871 @@
+{% extends "base.html" %}
+
+{% block title %}Discord Relays - {{ instance.name }}{% endblock %}
+
+{% block content %}
+<div class="relay-container">
+  <!-- Header with Title and Quick Actions -->
+  <div class="detail-header">
+    <div class="header-content">
+      <a href="{% url 'relay:list' %}" class="back-link">← Back to Relays</a>
+      <h1>{{ instance.name }}</h1>
+      {% if instance.description %}
+      <p class="header-subtitle">{{ instance.description }}</p>
+      {% endif %}
+    </div>
+    
+    <div class="header-actions">
+      <button class="btn-secondary" onclick="openEditRelayModal()">Edit</button>
+      {% if instance.status == 'running' %}
+        <button class="btn-danger" onclick="stopRelay()">Stop</button>
+      {% elif instance.status == 'stopped' %}
+        <button class="btn-success" onclick="startRelay()">Start</button>
+      {% endif %}
+      <button class="btn-warning" onclick="restartRelay()">Restart</button>
+    </div>
+  </div>
+
+  <!-- Status Overview Cards -->
+  <div class="status-overview">
+    <div class="overview-card status-card-running">
+      <div class="card-info">
+        <div class="card-label">Status</div>
+        <div class="card-value status-{{ instance.status }}">{{ instance.get_status_display }}</div>
+      </div>
+    </div>
+
+    <div class="overview-card">
+      <div class="card-info">
+        <div class="card-label">Messages Relayed</div>
+        <div class="card-value">{{ instance.messages_relayed|default:0 }}</div>
+      </div>
+    </div>
+
+    <div class="overview-card">
+      <div class="card-info">
+        <div class="card-label">Channel Mappings</div>
+        <div class="card-value">{{ mappings.count }}</div>
+      </div>
+    </div>
+
+    <div class="overview-card">
+      <div class="card-info">
+        <div class="card-label">Members Tracked</div>
+        <div class="card-value">{{ member_count }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-content">
+    <!-- Channel Mappings Section -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2>Channel Mappings</h2>
+        <div class="section-actions">
+          <button class="btn-secondary-sm" onclick="openBrowseChannelsModal()">Browse</button>
+          <button class="btn-new-sm" onclick="openAddMappingModal()">+ Add Mapping</button>
+        </div>
+      </div>
+      
+      {% if mappings %}
+      <table class="mappings-table">
+        <thead>
+          <tr>
+            <th>Channel</th>
+            <th>Guild</th>
+            <th>Messages</th>
+            <th>Last Activity</th>
+            <th style="width: 140px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for mapping in mappings %}
+          <tr class="mapping-row">
+            <td class="channel-cell">
+              <strong>{{ mapping.channel_name|default:mapping.channel_id }}</strong>
+            </td>
+            <td class="guild-cell">
+              {% if mapping.guild_name %}
+              <span class="guild-badge">{{ mapping.guild_name }}</span>
+              {% else %}
+              <span class="muted">-</span>
+              {% endif %}
+            </td>
+            <td class="messages-cell">{{ mapping.messages_sent|default:0 }}</td>
+            <td class="activity-cell">
+              {% if mapping.last_message_at %}
+              {{ mapping.last_message_at|timesince }} ago
+              {% else %}
+              <span class="muted">Never</span>
+              {% endif %}
+            </td>
+            <td class="actions-cell">
+              <button class="btn-action btn-edit" onclick="editMapping({{ mapping.id }}, '{{ mapping.webhook_url }}')">✏️ Edit</button>
+              <button class="btn-action btn-delete" onclick="deleteMapping({{ mapping.id }})">🗑 Delete</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <p>📭 No channel mappings configured yet</p>
+        <p style="color: var(--muted);">Add a mapping to start relaying messages</p>
+        <button class="btn-new" onclick="openAddMappingModal()">+ Add Your First Mapping</button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent Messages Section -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2>Recent Messages</h2>
+        {% if recent_messages %}
+        <a href="{% url 'relay:messages' instance.id %}" class="btn-secondary-sm">View All</a>
+        {% endif %}
+      </div>
+      
+      {% if recent_messages %}
+      <div class="messages-timeline">
+        {% for message in recent_messages %}
+        <div class="message-item">
+          <div class="message-avatar">{{ message.author_display_name|first|upper }}</div>
+          <div class="message-content-wrapper">
+            <div class="message-meta">
+              <strong>{{ message.author_display_name }}</strong>
+              <span class="channel-tag">#{{ message.channel_name }}</span>
+              <span class="timestamp">{{ message.relayed_at|timesince }} ago</span>
+            </div>
+            <div class="message-text">{{ message.content|truncatewords:50 }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <p>📭 No messages relayed yet</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent Logs Section -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2>Recent Activity</h2>
+        {% if recent_logs %}
+        <a href="{% url 'relay:logs' instance.id %}" class="btn-secondary-sm">View All Logs</a>
+        {% endif %}
+      </div>
+      
+      {% if recent_logs %}
+      <div class="activity-log">
+        {% for log in recent_logs %}
+        <div class="log-entry log-{{ log.level|lower }}">
+          <div class="log-icon">
+            {% if log.level|lower == 'error' %}❌{% elif log.level|lower == 'warning' %}⚠️{% elif log.level|lower == 'info' %}ℹ️{% else %}📝{% endif %}
+          </div>
+          <div class="log-details">
+            <div class="log-header">
+              <span class="log-level-badge">{{ log.level|upper }}</span>
+              <span class="log-time">{{ log.created_at|date:"M d, H:i" }}</span>
+            </div>
+            <div class="log-message">{{ log.message }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <p>📭 No activity logs yet</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Instance Details Section -->
+    <div class="section-card details-card">
+      <h2>Instance Information</h2>
+      <div class="details-grid">
+        <div class="detail-row">
+          <span class="detail-label">Container ID:</span>
+          <span class="detail-value">{{ instance.container_id|default:"Not running" }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Created By:</span>
+          <span class="detail-value">{{ instance.created_by.username }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Created:</span>
+          <span class="detail-value">{{ instance.created_at|date:"M d, Y \a\t H:i" }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Last Started:</span>
+          <span class="detail-value">{{ instance.last_started|date:"M d, Y \a\t H:i"|default:"Never" }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Last Stopped:</span>
+          <span class="detail-value">{{ instance.last_stopped|date:"M d, Y \a\t H:i"|default:"Never" }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Error Count:</span>
+          <span class="detail-value error-count">{{ instance.error_count }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Relay Modal -->
+<div id="editRelayModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeEditRelayModal()">&times;</span>
+    <h2>Edit Relay</h2>
+    <form id="editRelayForm" onsubmit="submitEditRelay(event)">
+      <div class="form-group">
+        <label for="edit_relay_name">Name *</label>
+        <input type="text" id="edit_relay_name" name="name" required>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_relay_description">Description</label>
+        <textarea id="edit_relay_description" name="description" rows="3"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_relay_token">Discord Token</label>
+        <input type="password" id="edit_relay_token" name="token">
+        <small>Leave as-is to keep current token.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_relay_system_webhook">System Webhook URL</label>
+        <input type="url" id="edit_relay_system_webhook" name="system_webhook">
+      </div>
+
+      <div class="form-group">
+        <label for="edit_relay_event_webhook">Event Webhook URL</label>
+        <input type="url" id="edit_relay_event_webhook" name="event_webhook">
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" onclick="closeEditRelayModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Mapping Modal -->
+<div id="addMappingModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeAddMappingModal()">&times;</span>
+    <h2>Add Channel Mapping</h2>
+    <form id="addMappingForm" onsubmit="submitAddMapping(event)">
+      <div class="form-group">
+        <label for="channel_id">Channel ID (optional)</label>
+        <input type="text" id="channel_id" name="channel_id"
+               placeholder="123456789012345678">
+      </div>
+      
+      <div class="form-group">
+        <label for="channel_name">Channel Name (required if Channel ID is empty)</label>
+        <input type="text" id="channel_name" name="channel_name" 
+               placeholder="general">
+      </div>
+
+      <div class="form-group">
+        <label for="guild_id">Guild/Server ID (required if Channel ID is empty)</label>
+        <input type="text" id="guild_id" name="guild_id" 
+               placeholder="123456789012345678">
+      </div>
+
+      <div class="form-group">
+        <label for="guild_name">Guild/Server Name</label>
+        <input type="text" id="guild_name" name="guild_name" 
+               placeholder="My Discord Server">
+      </div>
+
+      <div class="form-group">
+        <label for="webhook_url">Webhook URL *</label>
+        <input type="url" id="webhook_url" name="webhook_url" required 
+               placeholder="https://discord.com/api/webhooks/...">
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" onclick="closeAddMappingModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Add Mapping</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Browse Channels Modal -->
+<div id="browseChannelsModal" class="modal">
+  <div class="modal-content modal-wide">
+    <span class="close" onclick="closeBrowseChannelsModal()">&times;</span>
+    <h2>Browse Channels</h2>
+    <div class="browse-toolbar">
+      <div class="form-group">
+        <label for="guildSelect">Guild</label>
+        <select id="guildSelect" onchange="loadGuildChannels()"></select>
+      </div>
+      <div class="form-group">
+        <label for="channelSearch">Search</label>
+        <input type="text" id="channelSearch" placeholder="Search channels..." oninput="filterChannels()" />
+      </div>
+    </div>
+
+    <div id="channelsList" class="channels-list"></div>
+  </div>
+</div>
+
+<!-- Notification Modal -->
+<div id="notificationModal" class="modal">
+  <div class="modal-content modal-notification">
+    <h3 id="notificationTitle">Notification</h3>
+    <p id="notificationMessage"></p>
+    <div class="form-actions">
+      <button class="btn-primary" onclick="closeNotification()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmModal" class="modal">
+  <div class="modal-content modal-notification">
+    <h3 id="confirmTitle">Confirm Action</h3>
+    <p id="confirmMessage"></p>
+    <div class="form-actions">
+      <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-primary" onclick="confirmAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Webhook Modal -->
+<div id="editWebhookModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeEditWebhook()">&times;</span>
+    <h2>Edit Webhook URL</h2>
+    <form id="editWebhookForm" onsubmit="submitEditWebhook(event)">
+      <div class="form-group">
+        <label for="edit_webhook_url">Webhook URL *</label>
+        <input type="url" id="edit_webhook_url" name="webhook_url" required 
+               placeholder="https://discord.com/api/webhooks/...">
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" onclick="closeEditWebhook()">Cancel</button>
+        <button type="submit" class="btn-primary">Update Webhook</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Webhook Modal (for Browse Channels) -->
+<div id="addWebhookModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeAddWebhookModal()">&times;</span>
+    <h2>Add Webhook URL</h2>
+    <p id="channelDisplayName" style="color: var(--muted); margin-bottom: 20px;"></p>
+    <form id="addWebhookForm" onsubmit="submitAddWebhookModal(event)">
+      <div class="form-group">
+        <label for="add_webhook_url">Webhook URL *</label>
+        <input type="url" id="add_webhook_url" name="webhook_url" required 
+               placeholder="https://discord.com/api/webhooks/...">
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" onclick="closeAddWebhookModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Add Mapping</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const RELAY_ID = {{ instance.id }};
+const RELAY_DETAILS = {
+  name: "{{ instance.name|escapejs }}",
+  description: "{{ instance.description|default:""|escapejs }}",
+  system_webhook: "{{ instance.system_webhook|default:""|escapejs }}",
+  event_webhook: "{{ instance.event_webhook|default:""|escapejs }}"
+};
+
+function resetRelayUiState() {
+  document.querySelectorAll('.modal').forEach(modal => {
+    modal.style.display = 'none';
+    modal.style.visibility = 'hidden';
+  });
+  document.body.style.pointerEvents = 'auto';
+}
+
+function hideModalById(modalId) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  modal.style.display = 'none';
+  modal.style.visibility = 'hidden';
+  modal.style.pointerEvents = 'none';
+  document.body.style.pointerEvents = 'auto';
+}
+
+function showModalById(modalId) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  modal.style.display = 'flex';
+  modal.style.visibility = 'visible';
+  modal.style.pointerEvents = 'auto';
+}
+
+function closeAllModals() {
+  document.querySelectorAll('.modal').forEach(modal => {
+    modal.style.display = 'none';
+    modal.style.visibility = 'hidden';
+    modal.style.pointerEvents = 'none';
+  });
+  document.body.style.pointerEvents = 'auto';
+}
+
+document.addEventListener('DOMContentLoaded', resetRelayUiState);
+window.addEventListener('pageshow', resetRelayUiState);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closeAllModals();
+  }
+});
+document.addEventListener('click', (event) => {
+  if (event.target && event.target.classList && event.target.classList.contains('modal')) {
+    closeAllModals();
+  }
+});
+
+// Dropdown menu handling for mapping cards
+function toggleMappingMenu(btn) {
+  const menu = btn.parentElement.querySelector('.dropdown-menu');
+  
+  // Close all other menus
+  document.querySelectorAll('.dropdown-menu.active').forEach(m => {
+    if (m !== menu) m.classList.remove('active');
+  });
+  
+  menu.classList.toggle('active');
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.mapping-header')) {
+    document.querySelectorAll('.dropdown-menu.active').forEach(menu => {
+      menu.classList.remove('active');
+    });
+  }
+});
+
+// Modal functions
+function openAddMappingModal() {
+  showModalById('addMappingModal');
+}
+
+function closeAddMappingModal() {
+  hideModalById('addMappingModal');
+  document.getElementById('addMappingForm').reset();
+}
+
+// Edit relay modal
+function openEditRelayModal() {
+  document.getElementById('edit_relay_name').value = RELAY_DETAILS.name || '';
+  document.getElementById('edit_relay_description').value = RELAY_DETAILS.description || '';
+  document.getElementById('edit_relay_token').value = '';
+  document.getElementById('edit_relay_system_webhook').value = RELAY_DETAILS.system_webhook || '';
+  document.getElementById('edit_relay_event_webhook').value = RELAY_DETAILS.event_webhook || '';
+  showModalById('editRelayModal');
+}
+
+function closeEditRelayModal() {
+  hideModalById('editRelayModal');
+  document.getElementById('editRelayForm').reset();
+}
+
+async function submitEditRelay(event) {
+  event.preventDefault();
+  try {
+    const data = {
+      name: document.getElementById('edit_relay_name').value.trim(),
+      description: document.getElementById('edit_relay_description').value.trim(),
+      token: document.getElementById('edit_relay_token').value.trim(),
+      system_webhook: document.getElementById('edit_relay_system_webhook').value.trim(),
+      event_webhook: document.getElementById('edit_relay_event_webhook').value.trim()
+    };
+
+    const response = await fetch(`/relay/${RELAY_ID}/update/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+    if (result.success) {
+      RELAY_DETAILS.name = data.name;
+      RELAY_DETAILS.description = data.description;
+      RELAY_DETAILS.system_webhook = data.system_webhook;
+      RELAY_DETAILS.event_webhook = data.event_webhook;
+      closeEditRelayModal();
+      showNotification('Relay updated successfully!', 'Success');
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showNotification('Error: ' + result.error, 'Error');
+    }
+  } catch (error) {
+    showNotification('Failed to update relay: ' + error.message, 'Error');
+  }
+}
+
+// Notification functions
+function showNotification(message, title = 'Notification') {
+  document.getElementById('notificationTitle').textContent = title;
+  document.getElementById('notificationMessage').textContent = message;
+  showModalById('notificationModal');
+}
+
+function closeNotification() {
+  hideModalById('notificationModal');
+}
+
+// Confirmation functions
+if (window.relayConfirmCallback === undefined) {
+  window.relayConfirmCallback = null;
+}
+
+function showConfirm(message, callback, title = 'Confirm Action') {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  showModalById('confirmModal');
+  window.relayConfirmCallback = callback;
+}
+
+function closeConfirm() {
+  hideModalById('confirmModal');
+  window.relayConfirmCallback = null;
+}
+
+function confirmAction() {
+  if (window.relayConfirmCallback) {
+    window.relayConfirmCallback();
+  }
+  closeConfirm();
+}
+
+// Webhook modal for browse channels
+let pendingWebhookData = null;
+
+function openAddWebhookModal(channelId, channelName, guildId, guildName) {
+  pendingWebhookData = { channelId, channelName, guildId, guildName };
+  document.getElementById('channelDisplayName').textContent = `Channel: #${channelName} in ${guildName}`;
+  document.getElementById('add_webhook_url').value = '';
+  showModalById('addWebhookModal');
+}
+
+function closeAddWebhookModal() {
+  hideModalById('addWebhookModal');
+  document.getElementById('addWebhookForm').reset();
+  pendingWebhookData = null;
+}
+
+async function submitAddWebhookModal(event) {
+  event.preventDefault();
+  
+  if (!pendingWebhookData) {
+    showNotification('Error: No channel selected', 'Error');
+    return;
+  }
+  
+  const webhookUrl = document.getElementById('add_webhook_url').value.trim();
+  
+  try {
+    const response = await fetch(`/relay/${RELAY_ID}/mappings/add/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify({
+        channel_id: pendingWebhookData.channelId,
+        channel_name: pendingWebhookData.channelName,
+        guild_id: pendingWebhookData.guildId,
+        guild_name: pendingWebhookData.guildName,
+        webhook_url: webhookUrl
+      })
+    });
+
+    const result = await response.json();
+    if (result.success) {
+      closeAddWebhookModal();
+      showNotification('Channel mapping added successfully!', 'Success');
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showNotification('Error: ' + result.error, 'Error');
+    }
+  } catch (error) {
+    showNotification('Failed to add mapping: ' + error.message, 'Error');
+  }
+}
+
+// Convert Discord snowflake ID to timestamp
+function snowflakeToTimestamp(snowflake) {
+  if (!snowflake) return null;
+  
+  try {
+    const DISCORD_EPOCH = 1420070400000n; // January 1, 2015 00:00:00 UTC in milliseconds
+    const bigSnowflake = typeof snowflake === 'bigint' ? snowflake : BigInt(snowflake);
+    const timestamp = (bigSnowflake >> 22n) + DISCORD_EPOCH;
+    const date = new Date(Number(timestamp));
+    
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  } catch (error) {
+    console.error('Error converting snowflake:', snowflake, error);
+    return 'Unknown';
+  }
+}
+
+// Browse channels
+var cachedGuilds = window.cachedGuilds || [];
+var cachedChannels = window.cachedChannels || [];
+var cachedCategories = window.cachedCategories || [];
+var relayedChannels = window.relayedChannels || new Set(); // Track which channels are already relayed
+var channelToMappingId = window.channelToMappingId || new Map(); // Map channel ID to mapping ID for removal
+window.cachedGuilds = cachedGuilds;
+window.cachedChannels = cachedChannels;
+window.cachedCategories = cachedCategories;
+window.relayedChannels = relayedChannels;
+window.channelToMappingId = channelToMappingId;
+
+async function openBrowseChannelsModal() {
+  const modal = document.getElementById('browseChannelsModal');
+  // Extract relayed channel IDs from mapping cards
+  relayedChannels.clear();
+  channelToMappingId.clear();
+  
+  document.querySelectorAll('.mapping-card').forEach(card => {
+    const channelId = card.getAttribute('data-channel-id');
+    const mappingId = card.getAttribute('data-id');
+    if (channelId && channelId.trim()) {
+      relayedChannels.add(channelId.trim());
+      channelToMappingId.set(channelId.trim(), mappingId);
+      console.log('Found relayed channel:', channelId, 'with mapping ID:', mappingId);
+    }
+  });
+  
+  modal.style.display = 'flex';
+  modal.style.visibility = 'visible';
+  modal.style.pointerEvents = 'auto';
+  console.log('Browse modal opened. Relayed channels:', relayedChannels);
+  
+  try {
+    await loadGuilds();
+  } catch (error) {
+    console.error('Error opening browse modal:', error);
+    showNotification('Error: ' + error.message, 'Error');
+  }
+}
+
+function closeBrowseChannelsModal() {
+  hideModalById('browseChannelsModal');
+  document.getElementById('channelsList').innerHTML = '';
+  document.getElementById('channelSearch').value = '';
+}
+
+async function loadGuilds() {
+  try {
+    const url = `/relay/api/instances/${RELAY_ID}/guilds/`;
+    console.log('Loading guilds from:', url);
+    
+    const response = await fetch(url);
+    console.log('Guild response status:', response.status);
+    
+    const result = await response.json();
+    console.log('Guild result:', result);
+    
+    if (!result.success) {
+      showNotification(result.error || 'Failed to load guilds', 'Error');
+      return;
+    }
+
+    cachedGuilds = result.guilds || [];
+    const select = document.getElementById('guildSelect');
+    select.innerHTML = '';
+
+    if (!cachedGuilds.length) {
+      select.innerHTML = '<option value="">No guilds found</option>';
+      console.warn('No guilds found');
+      return;
+    }
+
+    cachedGuilds.forEach(g => {
+      const option = document.createElement('option');
+      option.value = g.id;
+      option.textContent = g.name;
+      select.appendChild(option);
+    });
+
+    // Only auto-load channels if we have guilds
+    if (cachedGuilds.length > 0) {
+      await loadGuildChannels();
+    }
+  } catch (error) {
+    console.error('Guild loading error:', error);
+    showNotification('Failed to load guilds: ' + error.message, 'Error');
+  }
+}
+
+async function loadGuildChannels() {
+  const guildId = document.getElementById('guildSelect').value;
+  if (!guildId) {
+    document.getElementById('channelsList').innerHTML = '<p class="empty-state">Select a guild first.</p>';
+    return;
+  }
+
+  try {
+    const url = `/relay/api/instances/${RELAY_ID}/channels/?guild_id=${guildId}`;
+    console.log('Loading channels from:', url);
+    
+    const response = await fetch(url);
+    console.log('Channel response status:', response.status);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    const result = await response.json();
+    console.log('Channel result:', result);
+    
+    if (!result.success) {
+      showNotification(result.error || 'Failed to load channels', 'Error');
+      return;
+    }
+    
+    cachedChannels = result.channels || [];
+    cachedCategories = result.categories || [];
+    renderChannels(cachedChannels, cachedCategories);
+  } catch (error) {
+    console.error('Channel loading error:', error);
+    showNotification('Failed to load channels: ' + error.message, 'Error');
+  }
+}
+
+function renderChannels(channels, categories = []) {
+  const list = document.getElementById('channelsList');
+  list.innerHTML = '';
+
+  if (!channels.length && !categories.length) {
+    list.innerHTML = '<p class="empty-state">No channels found.</p>';
+    return;
+  }
+
+  console.log('Rendering channels:', channels);
+  console.log('Relayed channels set:', relayedChannels);
+  
+  const guildId = document.getElementById('guildSelect').value;
+  const guildName = (cachedGuilds.find(g => g.id === guildId) || {}).name || '';
+
+  // Create a map for easier category lookup
+  const categoryMap = {};
+  categories.forEach(cat => {
+    categoryMap[cat.id] = cat;
+  });
+
+  // Group channels by category
+  const channelsByCategory = {};
+  const uncategorizedChannels = [];
+
+  channels.forEach(channel => {
+    if (channel.parent_id && categoryMap[channel.parent_id]) {
+      if (!channelsByCategory[channel.parent_id]) {
+        channelsByCategory[channel.parent_id] = [];
+      }
+      channelsByCategory[channel.parent_id].push(channel);
+    } else {
+      uncategorizedChannels.push(channel);
+    }
+  });
+
+  // Render uncategorized channels first
+  if (uncategorizedChannels.length > 0) {
+    uncategorizedChannels.forEach(channel => {
+      const row = createChannelRow(channel, guildId, guildName);
+      list.appendChild(row);
+    });
+  }
+
+  // Render categories with their channels
+  categories.sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).forEach(category => {
+    const categoryDiv = document.createElement('div');
+    categoryDiv.className = 'channel-category';
+    categoryDiv.innerHTML = `<strong>${category.name}</strong>`;
+    list.appendChild(categoryDiv);
+
+    const categoryChannels = channelsByCategory[category.id] || [];
+    categoryChannels.sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).forEach(channel => {
+      const row = createChannelRow(channel, guildId, guildName, true);
+      list.appendChild(row);
+    });
+  });
+}
+
+function createChannelRow(channel, guildId, guildName, indented = false) {
+  const row = document.createElement('div');
+  row.className = 'channel-row' + (indented ? ' indented' : '');
+  
+  let lastMessageText = 'No messages';
+  if (channel.last_message_id) {
+    const timestamp = snowflakeToTimestamp(channel.last_message_id);
+    lastMessageText = timestamp ? `Last Message: ${timestamp}` : 'No messages';
+  }
+  
+  const isRelayed = relayedChannels.has(channel.id);
+  console.log(`Channel ${channel.id} relayed status:`, isRelayed, `in set:`, relayedChannels);
+  
+  const buttonText = isRelayed ? 'Remove' : 'Add';
+  const buttonClass = isRelayed ? 'btn-danger-sm' : 'btn-success';
+  const buttonAction = isRelayed 
+    ? `removeMappingFromBrowser('${channel.id}')`
+    : `addMappingFromBrowser('${channel.id}', '${channel.name}', '${guildId}', '${guildName}')`;
+  
+  // Channel status indicators
+  const nsfw = channel.is_nsfw ? ' 🔞' : '';
+  
+  // Show viewable status if available
+  let viewableStatus = '';
+  if (channel.is_viewable === true) {
+    viewableStatus = ' • <span style="color: #28a745;">✓ Viewable</span>';
+  } else if (channel.is_viewable === false) {
+    viewableStatus = ' • <span style="color: #dc3545;">⚠ Not Viewable</span>';
+  }
+  
+  row.innerHTML = `
+    <div>
+      <strong>#${channel.name}${nsfw}</strong>
+      <div class="channel-meta">
+        ${channel.id}<br/>
+        <small>${lastMessageText}${viewableStatus}</small>
+      </div>
+    </div>
+    <button class="${buttonClass}" onclick="${buttonAction}">${buttonText}</button>
+  `;
+  
+  return row;
+}
+
+function filterChannels() {
+  const query = document.getElementById('channelSearch').value.toLowerCase();
+  const filtered = cachedChannels.filter(c => (c.name || '').toLowerCase().includes(query));
+  renderChannels(filtered, cachedCategories);
+}
+
+async function addMappingFromBrowser(channelId, channelName, guildId, guildName) {
+  if (relayedChannels.has(channelId)) {
+    showNotification('This channel is already being relayed.', 'Info');
+    return;
+  }
+  
+  openAddWebhookModal(channelId, channelName, guildId, guildName);
+}
+
+async function removeMappingFromBrowser(channelId) {
+  const mappingId = channelToMappingId.get(channelId);
+  if (!mappingId) {
+    showNotification('Error: Could not find mapping ID for this channel.', 'Error');
+    return;
+  }
+  
+  showConfirm('Remove this channel mapping?', async () => {
+    try {
+      const response = await fetch(`/relay/mappings/${mappingId}/delete/`, {
+        method: 'DELETE',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}'
+        }
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        showNotification('Mapping removed successfully!', 'Success');
+        setTimeout(() => location.reload(), 1200);
+      } else {
+        showNotification('Error: ' + result.error, 'Error');
+      }
+    } catch (error) {
+      showNotification('Failed to remove mapping: ' + error.message, 'Error');
+    }
+  });
+}
+
+// Relay control functions
+async function startRelay() {
+  showConfirm('Start this relay instance?', async () => {
+    try {
+      const response = await fetch(`/relay/${RELAY_ID}/start/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}'
+        }
+      });
+      const result = await response.json();
+      if (result.success) {
+        showNotification('Relay started successfully!', 'Success');
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        showNotification('Error: ' + result.error, 'Error');
+      }
+    } catch (error) {
+      showNotification('Failed to start relay: ' + error.message, 'Error');
+    }
+  });
+}
+
+async function stopRelay() {
+  showConfirm('Stop this relay instance?', async () => {
+    try {
+      const response = await fetch(`/relay/${RELAY_ID}/stop/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}'
+        }
+      });
+      const result = await response.json();
+      if (result.success) {
+        showNotification('Relay stopped successfully!', 'Success');
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        showNotification('Error: ' + result.error, 'Error');
+      }
+    } catch (error) {
+      showNotification('Failed to stop relay: ' + error.message, 'Error');
+    }
+  });
+}
+
+async function restartRelay() {
+  showConfirm('Restart this relay instance?', async () => {
+    try {
+      const response = await fetch(`/relay/${RELAY_ID}/restart/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}'
+        }
+      });
+      const result = await response.json();
+      if (result.success) {
+        showNotification('Relay restarted successfully!', 'Success');
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        showNotification('Error: ' + result.error, 'Error');
+      }
+    } catch (error) {
+      showNotification('Failed to restart relay: ' + error.message, 'Error');
+    }
+  });
+}
+
+// Add mapping
+async function submitAddMapping(event) {
+  event.preventDefault();
+  
+  const formData = new FormData(event.target);
+  const data = {
+    channel_id: formData.get('channel_id'),
+    channel_name: formData.get('channel_name'),
+    guild_id: formData.get('guild_id'),
+    guild_name: formData.get('guild_name'),
+    webhook_url: formData.get('webhook_url')
+  };
+
+  if (!data.channel_id) {
+    if (!data.channel_name || !data.guild_id) {
+      showNotification('Provide either Channel ID or both Channel Name and Guild ID.', 'Validation');
+      return;
+    }
+  }
+  
+  try {
+    const response = await fetch(`/relay/${RELAY_ID}/mappings/add/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(data)
+    });
+    
+    const result = await response.json();
+    
+    if (result.success) {
+      closeAddMappingModal();
+      showNotification('Channel mapping added successfully!', 'Success');
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      showNotification('Error: ' + result.error, 'Error');
+    }
+  } catch (error) {
+    showNotification('Failed to add mapping: ' + error.message, 'Error');
+  }
+}
+
+// Delete mapping
+async function deleteMapping(mappingId) {
+  showConfirm('Delete this channel mapping?', async () => {
+    try {
+      const response = await fetch(`/relay/mappings/${mappingId}/delete/`, {
+        method: 'DELETE',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}'
+        }
+      });
+      
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`Server returned ${response.status}: ${text.substring(0, 100)}`);
+      }
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        showNotification('Mapping deleted successfully!', 'Success');
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        showNotification('Error: ' + result.error, 'Error');
+      }
+    } catch (error) {
+      showNotification('Failed to delete mapping: ' + error.message, 'Error');
+    }
+  });
+}
+
+// Edit webhook
+let editMappingId = null;
+
+function editMapping(mappingId, webhookUrl) {
+  editMappingId = mappingId;
+  document.getElementById('edit_webhook_url').value = webhookUrl;
+  showModalById('editWebhookModal');
+}
+
+function closeEditWebhook() {
+  hideModalById('editWebhookModal');
+  document.getElementById('editWebhookForm').reset();
+  editMappingId = null;
+}
+
+async function submitEditWebhook(event) {
+  event.preventDefault();
+  
+  if (!editMappingId) {
+    showNotification('Error: No mapping selected', 'Error');
+    return;
+  }
+  
+  const webhookUrl = document.getElementById('edit_webhook_url').value.trim();
+  
+  try {
+    const response = await fetch(`/relay/mappings/${editMappingId}/edit/`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify({
+        webhook_url: webhookUrl
+      })
+    });
+    
+    const result = await response.json();
+    
+    if (result.success) {
+      closeEditWebhook();
+      showNotification('Webhook URL updated successfully!', 'Success');
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showNotification('Error: ' + result.error, 'Error');
+    }
+  } catch (error) {
+    showNotification('Failed to update webhook: ' + error.message, 'Error');
+  }
+}
+
+// Close modals with ESC key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeAddMappingModal();
+    closeBrowseChannelsModal();
+    closeEditWebhook();
+    closeAddWebhookModal();
+    closeNotification();
+    closeConfirm();
+  }
+});
+
+// Close modals when clicking outside
+window.onclick = (event) => {
+  if (event.target.classList.contains('modal')) {
+    event.target.style.display = 'none';
+  }
+};
+</script>
+
+<style>
+.relay-container {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Detail Header */
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.relay-header h1 {
+  margin: 0.5rem 0 0.25rem 0;
+  font-size: 2.5rem;
+  background: linear-gradient(135deg, #7289da, #5865f2);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.header-subtitle {
+  margin: 0.5rem 0 0 0;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.back-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  transition: all 0.2s;
+}
+
+.back-link:hover {
+  gap: 1rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Status Overview Cards */
+.status-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.overview-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  transition: all 0.3s;
+}
+
+.overview-card:hover {
+  border-color: rgba(114, 137, 218, 0.3);
+  box-shadow: 0 4px 12px rgba(114, 137, 218, 0.1);
+}
+
+.overview-card .card-icon {
+  font-size: 2.5rem;
+  min-width: 60px;
+  text-align: center;
+}
+
+.card-info {
+  flex: 1;
+}
+
+.card-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}
+
+.card-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-top: 0.25rem;
+}
+
+.status-card-running .card-value.status-running {
+  background: linear-gradient(135deg, #43b581, #3ca374);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Detail Content Layout */
+.detail-content {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+/* Section Cards */
+.section-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  transition: all 0.3s;
+}
+
+.section-card:hover {
+  border-color: rgba(114, 137, 218, 0.2);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  gap: 1rem;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+
+.section-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* Mappings Table */
+.mappings-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mappings-table thead {
+  background: rgba(114, 137, 218, 0.05);
+  border-bottom: 1px solid var(--border);
+}
+
+.mappings-table thead th {
+  padding: 1rem;
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-right: 1px solid var(--border);
+}
+
+.mappings-table thead th:last-child {
+  border-right: none;
+}
+
+.mappings-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: all 0.2s;
+}
+
+.mappings-table tbody tr:hover {
+  background: rgba(114, 137, 218, 0.05);
+}
+
+.mappings-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.mappings-table td {
+  padding: 1rem;
+  color: var(--text);
+  border-right: 1px solid var(--border);
+}
+
+.mappings-table td:last-child {
+  border-right: none;
+}
+
+.channel-cell strong {
+  display: block;
+  word-break: break-word;
+}
+
+.guild-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #0b0d12;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.actions-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.btn-action {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  margin: 0 0.25rem;
+}
+
+.btn-action:hover {
+  background: var(--border);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-delete:hover {
+  border-color: #f04747;
+  color: #f04747;
+}
+
+/* Messages Timeline */
+.messages-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.message-item {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--border);
+  border-radius: 10px;
+  transition: all 0.2s;
+}
+
+.message-item:hover {
+  background: rgba(114, 137, 218, 0.1);
+}
+
+.message-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7289da, #5865f2);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.message-content-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.message-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.message-meta strong {
+  color: var(--text);
+}
+
+.channel-tag {
+  background: var(--accent);
+  color: #0b0d12;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.timestamp {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.message-text {
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Activity Log */
+.activity-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.log-entry {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--border);
+  border-radius: 8px;
+  border-left: 4px solid var(--border);
+  transition: all 0.2s;
+}
+
+.log-entry .log-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.log-entry.log-error {
+  border-left-color: #f04747;
+  background: rgba(240, 71, 71, 0.05);
+}
+
+.log-entry.log-warning {
+  border-left-color: #faa61a;
+  background: rgba(250, 166, 26, 0.05);
+}
+
+.log-entry.log-info {
+  border-left-color: #7289da;
+  background: rgba(114, 137, 218, 0.05);
+}
+
+.log-entry.log-debug {
+  border-left-color: #888;
+  background: rgba(136, 136, 136, 0.05);
+}
+
+.log-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.log-level-badge {
+  background: var(--accent);
+  color: #0b0d12;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.log-time {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.log-message {
+  color: var(--text);
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+/* Details Card */
+.details-card {
+  grid-column: 1 / -1;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.detail-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  font-weight: 600;
+}
+
+.detail-value {
+  color: var(--text);
+  font-size: 1rem;
+  font-family: 'Courier New', monospace;
+  word-break: break-word;
+}
+
+.error-count {
+  color: #f04747;
+  font-weight: 700;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--muted);
+}
+
+.empty-state p {
+  margin: 0.5rem 0;
+}
+
+.empty-state p:first-child {
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+/* Buttons */
+.btn-secondary, .btn-success, .btn-danger, .btn-warning, 
+.btn-secondary-sm, .btn-new-sm {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #0b0d12;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(114, 137, 218, 0.3);
+}
+
+.btn-secondary {
+  background: var(--border);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-success {
+  background: #43b581;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #3ca374;
+}
+
+.btn-danger {
+  background: #f04747;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #d83c3c;
+}
+
+.btn-warning {
+  background: #faa61a;
+  color: white;
+}
+
+.btn-warning:hover {
+  background: #e09316;
+}
+
+.header-actions .btn-secondary,
+.header-actions .btn-success,
+.header-actions .btn-danger,
+.header-actions .btn-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+}
+
+.header-actions .btn-success:hover,
+.header-actions .btn-danger:hover,
+.header-actions .btn-warning:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.25);
+}
+
+.btn-secondary-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+}
+
+.btn-danger-sm {
+  background: #f04747;
+  color: white;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-danger-sm:hover {
+  background: #d83c3c;
+}
+
+.btn-new-sm {
+  background: var(--accent);
+  color: #0b0d12;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+}
+
+.btn-new-sm:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(114, 137, 218, 0.2);
+}
+
+/* Modal Styles */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(4px);
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.modal-content {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 2rem;
+  position: relative;
+}
+
+.modal-content .close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  color: var(--muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.modal-content .close:hover {
+  color: var(--text);
+}
+
+.modal-wide {
+  max-width: 900px;
+}
+
+.modal-notification {
+  max-width: 400px;
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(114, 137, 218, 0.1);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* Browse Channels Modal */
+.browse-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+}
+
+.channels-list {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0.5rem;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.channel-category {
+  padding: 0.75rem 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.channel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.channel-row:hover {
+  background: rgba(114, 137, 218, 0.08);
+}
+
+.channel-row + .channel-row {
+  border-top: 1px solid var(--border);
+}
+
+.channel-row.indented {
+  padding-left: 2rem;
+}
+
+.channel-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .detail-header {
+    flex-direction: column;
+    border-bottom: none;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  
+  .status-overview {
+    grid-template-columns: 1fr;
+  }
+  
+  .mappings-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+button.disabled,
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button.disabled:hover,
+button:disabled:hover {
+  background: inherit;
+  transform: none;
+}
+</style>
+{% endblock %}

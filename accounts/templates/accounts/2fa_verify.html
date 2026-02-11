@@ -1,0 +1,20 @@
+{% extends "registration/auth_base.html" %}
+{% block title %}Two-Factor Verification{% endblock %}
+
+{% block content %}
+<div style="max-width: 420px; margin: 3rem auto; padding: 2rem; background: var(--panel); border-radius: 12px; border: 1px solid var(--border);">
+  <h1 style="margin: 0 0 0.75rem;">Enter verification code</h1>
+  <p style="color: var(--muted); margin-bottom: 1.5rem;">Open Google Authenticator and enter your 6-digit code.</p>
+
+  {% if error %}
+    <div style="margin-bottom: 1rem; color: #f04747;">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" style="display: flex; gap: 0.75rem;">
+    {% csrf_token %}
+    <input type="text" name="code" inputmode="numeric" pattern="\d{6}" placeholder="123456" required
+           style="flex: 1; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text);">
+    <button type="submit" class="link-button" style="padding: 0.75rem 1.25rem;">Verify</button>
+  </form>
+</div>
+{% endblock %}
