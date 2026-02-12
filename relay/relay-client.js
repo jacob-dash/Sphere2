@@ -7,7 +7,7 @@ const express = require('express');
 
 // Get relay instance ID from environment
 const RELAY_INSTANCE_ID = process.env.RELAY_INSTANCE_ID;
-const API_BASE_URL = process.env.API_BASE_URL || 'http://127.0.0.1:8000';
+const API_BASE_URL = process.env.API_BASE_URL || 'http://172.17.0.1:8000';
 const API_TOKEN = process.env.API_TOKEN;
 
 const STATS_FLUSH_INTERVAL_MS = 60 * 1000;
@@ -19,7 +19,7 @@ let dbPool;
 
 async function initDatabase() {
     dbPool = mysql.createPool({
-        host: process.env.DB_HOST || 'localhost',
+        host: process.env.DB_HOST || '172.17.0.1',
         port: process.env.DB_PORT || 3306,
         user: process.env.DB_USER || 'anime_user',
         password: process.env.DB_PASSWORD || 'anime_password_change_me',

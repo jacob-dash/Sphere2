@@ -94,19 +94,21 @@ def update_cache() -> None:
                 studio = AniListService.get_studio_name(media.get("studios"))
                 is_adult = bool(media.get("isAdult"))
                 
-                AnimeScheduleCache.objects.create(
+                AnimeScheduleCache.objects.update_or_create(
                     anilist_id=media["id"],
-                    title=media["title"].get("english") or media["title"].get("romaji") or "Unknown",
-                    episode=next_ep["episode"] if next_ep else 0,
-                    total_episodes=media.get("episodes"),
-                    airing_at=airing_time,
-                    day_of_week=day_name,
-                    cached_at=current_timestamp,
-                    cover_image=cover_url,
-                    description=description,
-                    genres=genres,
-                    studio=studio,
-                    is_adult=is_adult,
+                    defaults={
+                        "title": media["title"].get("english") or media["title"].get("romaji") or "Unknown",
+                        "episode": next_ep["episode"] if next_ep else 0,
+                        "total_episodes": media.get("episodes"),
+                        "airing_at": airing_time,
+                        "day_of_week": day_name,
+                        "cached_at": current_timestamp,
+                        "cover_image": cover_url,
+                        "description": description,
+                        "genres": genres,
+                        "studio": studio,
+                        "is_adult": is_adult,
+                    }
                 )
 
         logger.info(f"Successfully updated cache with {len(media_list)} anime")

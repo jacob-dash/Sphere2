@@ -7,9 +7,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production")
-DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,host.docker.internal").split(",")
+SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-dev-only-set-SECRET_KEY-env")
+DEBUG = False
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -75,7 +75,7 @@ DATABASES = {
         "NAME": "anime_db",
         "USER": "anime_user",
         "PASSWORD": "anime_password_change_me",
-        "HOST": "localhost",
+        "HOST": "172.17.0.1",
         "PORT": "3306",
         "CONN_MAX_AGE": 600,
         "OPTIONS": {
@@ -84,6 +84,9 @@ DATABASES = {
     },
 }
 
+# Tell Django to trust X-Forwarded-Proto header from the proxy (nginx)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 # Database router disabled for development - enable in production with read replicas
 # DATABASE_ROUTERS = ["anime_site.db_router.ReadReplicaRouter"]
 
@@ -91,7 +94,7 @@ DATABASES = {
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": "redis://127.0.0.1:6379/1",
+        "LOCATION": "redis://172.17.0.1:6379/1",
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
             "CONNECTION_POOL_KWARGS": {
@@ -139,6 +142,11 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        "discord_oauth": {
+            "handlers": ["file", "console"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
 
@@ -172,7 +180,7 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
@@ -218,8 +226,8 @@ CIRCUIT_BREAKER_TIMEOUT_DURATION = 60
 CIRCUIT_BREAKER_EXPECTED_EXCEPTION = Exception
 
 # File Upload Security
-FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10MB
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100MB
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100MB
 MAX_UPLOAD_SIZE = 524288000  # 500MB for ZIP files
 
 # Security Settings for Production
@@ -252,6 +260,6 @@ REST_FRAMEWORK = {
 # Discord OAuth2 Configuration
 DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID")
 DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET")
-DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "http://localhost:8000/accounts/discord/callback")
+DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "http://127.0.0.1:8000/accounts/discord/callback")
 DISCORD_OAUTH_SCOPES = ["identify", "email"]
 DISCORD_API_BASE_URL = "https://discord.com/api/v10"

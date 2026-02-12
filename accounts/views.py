@@ -172,35 +172,60 @@ class SignupView(View):
 
 @login_required
 def profile(request):
-    prefs = get_user_preferences(request.user)
-    site_settings = get_site_settings()
+    try:
+        from .profile_forms import ProfileImageForm
+        prefs = get_user_preferences(request.user)
+        site_settings = get_site_settings()
+        from .models import UserProfile
+        user_profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        image_form = ProfileImageForm(request.POST or None, request.FILES or None, instance=user_profile)
 
-    if request.method == "POST":
-        if "allow_nsfw" in request.POST:
-            allow_nsfw = request.POST.get("allow_nsfw") == "on"
-            if prefs:
-                prefs.allow_nsfw = allow_nsfw
-                prefs.save(update_fields=["allow_nsfw", "updated_at"])
-        if request.user.is_superuser and "allow_registration" in request.POST:
-            site_settings.allow_registration = request.POST.get("allow_registration") == "on"
-            site_settings.save(update_fields=["allow_registration", "updated_at"])
-        return redirect("accounts:profile")
+        if request.method == "POST":
+            print("[DEBUG] POST data:", request.POST)
+            print("[DEBUG] FILES:", request.FILES)
+            if "profile_image" in request.FILES:
+                if image_form.is_valid():
+                    image_form.save()
+            if "allow_nsfw" in request.POST:
+                allow_nsfw = request.POST.get("allow_nsfw") == "on"
+                if prefs:
+                    prefs.allow_nsfw = allow_nsfw
+                    prefs.save(update_fields=["allow_nsfw", "updated_at"])
+            if request.user.is_superuser and "allow_registration" in request.POST:
+                site_settings.allow_registration = request.POST.get("allow_registration") == "on"
+                site_settings.save(update_fields=["allow_registration", "updated_at"])
+            return redirect("accounts:profile")
 
-    has_oauth = AniListAuth.objects.select_related("user").filter(user=request.user).exists()
-    two_factor_enabled = False
-    two_factor_profile = getattr(request.user, "two_factor_profile", None)
-    if two_factor_profile:
-        two_factor_enabled = two_factor_profile.is_enabled
-    return render(
-        request,
-        "accounts/profile.html",
-        {
-            "has_oauth": has_oauth,
-            "allow_nsfw": bool(prefs.allow_nsfw) if prefs else False,
-            "two_factor_enabled": two_factor_enabled,
-            "allow_registration": bool(site_settings.allow_registration),
-        },
-    )
+        has_oauth = AniListAuth.objects.select_related("user").filter(user=request.user).exists()
+        two_factor_enabled = False
+        two_factor_profile = getattr(request.user, "two_factor_profile", None)
+        if two_factor_profile:
+            two_factor_enabled = two_factor_profile.is_enabled
+        return render(
+            request,
+            "accounts/profile.html",
+            {
+                "has_oauth": has_oauth,
+                "allow_nsfw": bool(prefs.allow_nsfw) if prefs else False,
+                "two_factor_enabled": two_factor_enabled,
+                "allow_registration": bool(site_settings.allow_registration),
+                "profile_image_form": image_form,
+                "user_profile": user_profile,
+            },
+        )
+    except Exception as e:
+        import traceback
+        print("[PROFILE ERROR]", e)
+        traceback.print_exc()
+        return render(request, "accounts/profile.html", {
+            "has_oauth": False,
+            "allow_nsfw": False,
+            "two_factor_enabled": False,
+            "allow_registration": False,
+            "profile_image_form": None,
+            "user_profile": None,
+            "error": str(e),
+        })
 
 
 @login_required
@@ -381,3 +406,9 @@ def hash_compare(request):
     }
     
     return render(request, "accounts/hash_compare.html", context)
+
+
+@login_required
+def discord_error(request):
+    error = request.GET.get("error", "Unknown error occurred.")
+    return render(request, "accounts/discord_error.html", {"error": error})

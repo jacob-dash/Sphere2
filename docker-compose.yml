@@ -40,7 +40,7 @@ services:
     container_name: anime_relay_client
     environment:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN}
-      API_BASE_URL: http://host.docker.internal:8000
+      API_BASE_URL: http://172.17.0.1:8000
     depends_on:
       - redis
       - mariadb

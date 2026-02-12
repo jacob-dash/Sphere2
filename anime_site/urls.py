@@ -33,8 +33,6 @@ urlpatterns = [
     
     path("metrics/", include("django_prometheus.urls")),
     
-    # Catch-all 404 handler (must be last)
-    path("<path:path>", views.page_not_found, name="page_not_found"),
 ]
 
 # Serve media files in development

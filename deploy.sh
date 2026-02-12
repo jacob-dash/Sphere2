@@ -3,7 +3,7 @@
 # Save as deploy.sh and chmod +x deploy.sh
 
 # Configuration
-APP_DIR="/path/to/AnimeTool"
+APP_DIR="/home/ubuntu/Sphere2"
 VENV_DIR="$APP_DIR/venv"
 LOG_DIR="/var/log/gunicorn"
 PID_DIR="/var/run/gunicorn"
@@ -27,7 +27,6 @@ for PORT in 8001 8002 8003 8004; do
         --max-requests 10000 \
         --max-requests-jitter 1000 \
         --timeout 30 \
-        --keepalive 2 \
         --access-logfile $LOG_DIR/access_$PORT.log \
         --error-logfile $LOG_DIR/error_$PORT.log \
         --log-level info \

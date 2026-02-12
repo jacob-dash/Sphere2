@@ -14,6 +14,7 @@ from .views import (
     two_factor_setup,
     two_factor_verify,
     two_factor_disable,
+    discord_error,
 )
 from .music_views import (
     music_library,
@@ -29,6 +30,7 @@ app_name = 'accounts'
 urlpatterns = [
     path("signup/", SignupView.as_view(), name="signup"),
     path("profile/", profile, name="profile"),
+    path("discord/error/", discord_error, name="discord_error"),
     path("agents/", agents, name="agents"),
     path("agents/delete/<int:agent_id>/", delete_agent, name="delete_agent"),
     path("agents/edit/<int:agent_id>/", edit_agent, name="edit_agent"),
@@ -40,10 +42,6 @@ urlpatterns = [
     path("music/track/<int:track_id>/", serve_track, name="serve_track"),
     path("music/tracks.json", get_tracks_json, name="get_tracks_json"),
     path("music/delete/<int:track_id>/", delete_track, name="delete_track"),
-    # Discord OAuth
-    path("discord/connect/", discord_connect, name="discord_connect"),
-    path("discord/callback/", discord_callback, name="discord_callback"),
-    path("discord/disconnect/", discord_disconnect, name="discord_disconnect"),
     # Two-Factor Authentication
     path("2fa/setup/", two_factor_setup, name="two_factor_setup"),
     path("2fa/verify/", two_factor_verify, name="two_factor_verify"),

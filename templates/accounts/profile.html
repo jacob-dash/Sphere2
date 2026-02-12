@@ -184,40 +184,27 @@
   </div>
 
   <div class="profile-sections">
+
     <div class="profile-card">
       <div class="card-header">
-        <h2>Discord</h2>
-        {% if user.discord_profile %}
-          <span class="badge">Connected</span>
-        {% else %}
-          <span class="badge" style="background: rgba(240, 71, 71, 0.2); color: #f04747; border-color: rgba(240, 71, 71, 0.35);">Not Connected</span>
-        {% endif %}
+        <h2>Profile Picture</h2>
+        <span class="badge">Upload</span>
       </div>
-      {% if user.discord_profile %}
+      <form method="post" enctype="multipart/form-data" style="margin: 0;">
+        {% csrf_token %}
         <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; padding: 0.75rem; background: var(--panel-2); border-radius: 8px;">
-          <img src="{{ user.discord_profile.get_avatar_url }}" 
-               alt="Discord Avatar" 
-               style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent);">
+          {% if user_profile.profile_image %}
+            <img src="/static/{{ user_profile.profile_image.name }}" alt="Profile Image" style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent);">
+          {% else %}
+            <img src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Default Avatar" style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent);">
+          {% endif %}
           <div>
-            <div style="font-weight: 600;">
-              {{ user.discord_profile.discord_username }}{% if user.discord_profile.discord_discriminator %}#{{ user.discord_profile.discord_discriminator }}{% endif %}
-            </div>
-            <div style="color: var(--muted); font-size: 0.85rem;">ID: {{ user.discord_profile.discord_id }}</div>
+            <input type="file" name="profile_image" accept="image/*">
+            <button type="submit" class="link-button" style="margin-top: 0.5rem;">Upload</button>
           </div>
         </div>
-        <p>Your Discord account is linked. Profile picture displayed in navbar.</p>
-        <div class="profile-actions">
-          <form method="post" action="{% url 'accounts:discord_disconnect' %}" style="margin: 0;">
-            {% csrf_token %}
-            <button type="submit" class="link-button secondary">Disconnect Discord</button>
-          </form>
-        </div>
-      {% else %}
-        <p>Connect your Discord account to display your profile picture.</p>
-        <div class="profile-actions">
-          <a href="{% url 'accounts:discord_connect' %}" class="link-button">Connect Discord</a>
-        </div>
-      {% endif %}
+      </form>
+      <p>Your uploaded profile picture will be displayed in the navbar and your account.</p>
     </div>
 
     <div class="profile-card">

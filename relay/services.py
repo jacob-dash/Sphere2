@@ -32,13 +32,13 @@ class RelayManager:
         
         # Prepare environment variables
         http_port = 3000 + int(instance.id)
-        # Use host.docker.internal to access host machine from Docker container (Windows/Mac)
+        # Use 172.17.0.1 for Linux Docker bridge networking
         # Keep the in-container HTTP port fixed at 3000 and map host port dynamically.
         env_vars = {
             'RELAY_INSTANCE_ID': str(instance.id),
-            'API_BASE_URL': os.getenv('API_BASE_URL', 'http://host.docker.internal:8000'),
+            'API_BASE_URL': os.getenv('API_BASE_URL', 'http://172.17.0.1:8000'),
             'API_TOKEN': self._get_or_create_api_token(instance),
-            'DB_HOST': os.getenv('DB_HOST', 'host.docker.internal'),
+            'DB_HOST': os.getenv('DB_HOST', '172.17.0.1'),
             'DB_PORT': os.getenv('DB_PORT', '3306'),
             'DB_USER': os.getenv('DB_USER', 'anime_user'),
             'DB_PASSWORD': os.getenv('DB_PASSWORD', 'anime_password_change_me'),

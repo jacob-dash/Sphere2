@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Discord Connection Result</title>
+    <style>
+        body { font-family: sans-serif; background: #23272a; color: #fff; text-align: center; padding: 40px; }
+        .result-box { background: #2c2f33; border-radius: 8px; display: inline-block; padding: 32px 48px; margin-top: 40px; }
+        .success { color: #43b581; font-size: 2em; }
+        .error { color: #f04747; font-size: 1.2em; }
+        a { color: #7289da; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="result-box">
+        {% if success %}
+            <div class="success">✅ Discord account linked successfully!</div>
+            <p>Your Discord account is now connected.</p>
+            <a href="/accounts/profile/">Return to your profile</a>
+        {% else %}
+            <div class="error">❌ Discord connection failed.</div>
+            <p>{{ error }}</p>
+            <a href="/accounts/profile/">Return to your profile</a>
+        {% endif %}
+    </div>
+</body>
+</html>

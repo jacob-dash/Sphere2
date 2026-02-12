@@ -433,7 +433,7 @@ def mapping_add(request, relay_id):
         if instance.status == 'running':
             try:
                 requests.patch(
-                    f"http://host.docker.internal:8000/relay/api/instances/{instance.id}/mappings/sync/",
+                    f"http://172.17.0.1:8000/relay/api/instances/{instance.id}/mappings/sync/",
                     json={
                         'channel_id': channel_id,
                         'channel_name': channel_name,

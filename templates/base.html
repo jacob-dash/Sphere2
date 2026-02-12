@@ -886,9 +886,9 @@
           {% if user.is_authenticated %}
             <div class="dropdown">
               <button class="dropdown-toggle">
-                {% if user.discord_profile %}
-                  <img src="{{ user.discord_profile.get_avatar_url }}" 
-                       alt="{{ user.username }}" 
+                {% if user.profile.profile_image %}
+                  <img src="/static/{{ user.profile.profile_image.name }}"
+                       alt="{{ user.username }}"
                        class="profile-pic profile-pic-img"
                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                   <div class="profile-pic" style="display: none;">{{ user.username|first|upper }}</div>

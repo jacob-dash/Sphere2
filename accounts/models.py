@@ -1,5 +1,21 @@
+
+
 from django.conf import settings
 from django.db import models
+
+
+# UserProfile model for profile image upload
+class UserProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    profile_image = models.ImageField(upload_to="profile_images/", blank=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"UserProfile({self.user_id})"
 
 
 class UserPreference(models.Model):
@@ -47,6 +63,7 @@ class DiscordProfile(models.Model):
             models.Index(fields=["discord_id"]),
             models.Index(fields=["user"]),
         ]
+        unique_together = ("user", "discord_id")
 
     def __str__(self) -> str:
         return f"{self.discord_username} (User: {self.user.username})"

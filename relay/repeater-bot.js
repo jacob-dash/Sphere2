@@ -18,7 +18,7 @@ const axios = require('axios');
 const express = require('express');
 const app = express();
 
-const API_BASE_URL = process.env.REPEATER_API_BASE_URL || 'http://127.0.0.1:8000';
+const API_BASE_URL = process.env.REPEATER_API_BASE_URL || 'http://172.17.0.1:8000';
 const HTTP_PORT = process.env.REPEATER_HTTP_PORT || 3100;
 
 app.use(express.json({ limit: '50mb' }));
