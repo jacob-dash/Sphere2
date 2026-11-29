@@ -10,7 +10,7 @@ import time
 
 # Setup Django
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "anime_site.settings")
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 django.setup()
 
 from recon.eve_api import batch_get_character_details, get_character_details

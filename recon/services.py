@@ -5,7 +5,7 @@ from django.utils import timezone
 
 def process_entity_log(system_name, ship_list_str):
     """
-    Process incoming entity log data from entityLog.iss
+    Process incoming entity log data from the in-game scan script
     
     This stores only the latest snapshot for a system (last request),
     while maintaining historical usage in ReconShipHistory.
@@ -144,7 +144,7 @@ def process_entity_log(system_name, ship_list_str):
 
 def process_local_log(system_name, pilot_list_str):
     """
-    Process incoming local chat data from logLocal.iss
+    Process incoming local chat data from the in-game local-chat script
     
     This stores only the latest snapshot of pilots in local for a system.
     Handles both pilot names and numeric character IDs (resolves IDs to names and alliances).

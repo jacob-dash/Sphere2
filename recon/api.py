@@ -46,7 +46,7 @@ def ingest_entity_log(request):
 @permission_classes([AllowAny])
 def ingest_local_log(request):
     """
-    API endpoint to receive local chat data from external sources (logLocal.iss script)
+    API endpoint to receive local chat data from external sources
     
     Expected:
     GET: http://server/recon/api/ingest-local/?system_name=Jita&pilot_list=Pilot1<br>Pilot2<br>...

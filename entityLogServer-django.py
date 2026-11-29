@@ -436,7 +436,7 @@ def recon_data():
 @app.route('/recon/api/ingest-local/', methods=['GET'])
 def ingest_local():
     """
-    Endpoint to receive local pilot data from logLocal.iss script
+    Endpoint to receive local pilot data from the in-game local-chat script
     Format: http://127.0.0.1:8001/recon/api/ingest-local/?name=SYSTEM&pilot_list=CharID<br>...
     """
     system_name = request.args.get('name', '').strip()
@@ -492,8 +492,8 @@ if __name__ == '__main__':
     print(f"Django integration: {DJANGO_BASE_URL}")
     print(f"Discord webhook: Configured")
     print("\nEndpoints:")
-    print("  GET  / (main data receiver - entityLog.iss)")
-    print("  GET  /recon/api/ingest-local/ (local pilot receiver - logLocal.iss)")
+    print("  GET  / (main scan data receiver)")
+    print("  GET  /recon/api/ingest-local/ (local pilot receiver)")
     print("  GET  /test (send test data)")
     print("  GET  /health (health check)")
     print("="*60 + "\n")
