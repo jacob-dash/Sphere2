@@ -7,7 +7,7 @@
 ![Node](https://img.shields.io/badge/node-18%2B-339933?logo=node.js&logoColor=white)
 ![Status](https://img.shields.io/badge/status-archived-lightgrey)
 
-Sphere2 is the Django rewrite of [Sphere 1.5](https://github.com/ru-dash/Sphere-1.5), a small Flask anime tracker and manga viewer. The rewrite was meant to make room for every other hobby project in one place. It got about halfway there before I moved the project to Rust. This repository is that halfway point, kept as it was.
+Sphere2 is the Django rewrite of [Sphere 1.5](https://github.com/jacob-dash/Sphere-1.5), a small Flask anime tracker and manga viewer. The rewrite was meant to make room for every other hobby project in one place. It got about halfway there before I moved the project to Rust. This repository is that halfway point, kept as it was.
 
 > **About the name:** "Sphere" is an inside joke, picked to poke fun at a group of people we didn't much like. It stuck.
 
@@ -78,7 +78,7 @@ scripts/                   Manual test and benchmark scripts
 ### Local setup
 
 ```bash
-git clone https://github.com/ru-dash/Sphere2.git
+git clone https://github.com/jacob-dash/Sphere2.git
 cd Sphere2
 
 python -m venv venv
